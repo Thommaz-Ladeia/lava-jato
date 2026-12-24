@@ -1,19 +1,14 @@
 // Toda leitura e gravação no Supabase passa por aqui.
-import { createClient, type PostgrestError } from "@supabase/supabase-js";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { TABELA } from "./config";
+import { banco } from "./supabase";
 import type { Agendamento, NovoAgendamento, Status } from "./types";
 import { limparPlaca, semAcento, soDigitos } from "./utils";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const cliente = url && chave ? createClient(url, chave) : null;
+// Direto na tabela, só o dono. O cliente usa as funções do banco (supabase/tabela.sql).
+const tabela = () => banco().from(TABELA);
 
-function tabela() {
-  if (!cliente) {
-    throw new Error("O Supabase não está configurado. Preencha o arquivo .env.local e reinicie o app.");
-  }
-  return cliente.from(TABELA);
-}
+const MUDOU = "Este agendamento mudou desde que você abriu a página. Atualize e tente de novo.";
 
 function traduzir(e: PostgrestError) {
   console.error("Supabase:", e);
@@ -23,9 +18,14 @@ function traduzir(e: PostgrestError) {
   if (["PGRST204", "42703"].includes(e.code)) {
     return new Error(`Falta uma coluna na tabela ${TABELA}. Rode o arquivo supabase/tabela.sql.`);
   }
-  if (e.code === "42501") {
-    return new Error("O Supabase bloqueou o acesso. Rode o arquivo supabase/tabela.sql para criar as permissões.");
+  if (e.code === "PGRST202") {
+    return new Error("Falta atualizar o banco. Rode o arquivo supabase/tabela.sql.");
   }
+  if (["42501", "PGRST301", "PGRST303"].includes(e.code)) {
+    return new Error("Seu acesso terminou. Saia e entre de novo no painel.");
+  }
+  // Mensagens escritas por nós nas funções do banco.
+  if (e.code === "P0001") return new Error(e.message);
   return new Error("Não foi possível acessar a agenda. Confira sua conexão e tente de novo.");
 }
 
@@ -47,35 +47,56 @@ function normalizar(l: Record<string, unknown>): Agendamento {
   };
 }
 
-export async function criar(novo: NovoAgendamento) {
-  const { data, error } = await tabela().insert(novo).select().single();
+// ---- Cliente, sem login ----
+
+export async function pedir(novo: Omit<NovoAgendamento, "status">): Promise<Agendamento> {
+  const { error } = await banco().rpc("pedir_horario", {
+    p_nome: novo.nome,
+    p_celular: novo.celular,
+    p_placa: novo.placa,
+    p_modelo: novo.modelo,
+    p_porte: novo.porte,
+    p_servico: novo.servico,
+    p_data: novo.data_prevista,
+    p_hora: novo.hora_prevista,
+    p_preco: novo.preco,
+    p_obs: novo.obs,
+  });
   if (error) throw traduzir(error);
-  return normalizar(data);
+  return { ...novo, id: "", status: "agendado" };
+}
+
+export async function remarcar(id: Agendamento["id"], celular: string, dia: string, hora: string) {
+  const { data, error } = await banco().rpc("cliente_remarcar", { p_id: String(id), p_celular: celular, p_data: dia, p_hora: hora });
+  if (error) throw traduzir(error);
+  if (!data) throw new Error(MUDOU);
+}
+
+export async function cancelar(id: Agendamento["id"], celular: string) {
+  const { data, error } = await banco().rpc("cliente_cancelar", { p_id: String(id), p_celular: celular });
+  if (error) throw traduzir(error);
+  if (!data) throw new Error(MUDOU);
 }
 
 export async function buscarDoCliente(celular: string) {
-  const { data, error } = await tabela()
-    .select("*")
-    .eq("celular", celular)
-    .order("data_prevista", { ascending: false })
-    .order("hora_prevista", { ascending: false });
+  const { data, error } = await banco().rpc("horarios_do_cliente", { p_celular: celular });
   if (error) throw traduzir(error);
-  return data.map(normalizar);
+  return (data as Record<string, unknown>[]).map(normalizar);
 }
 
 // Só os horários, sem dados de outros clientes.
 export async function carrosPorHorario(dia: string) {
-  const { data, error } = await tabela()
-    .select("hora_prevista")
-    .eq("data_prevista", dia)
-    .neq("status", "cancelado");
+  const { data, error } = await banco().rpc("carros_por_horario", { p_data: dia });
   if (error) throw traduzir(error);
-  const total: Record<string, number> = {};
-  for (const l of data) {
-    const h = String(l.hora_prevista ?? "").slice(0, 5);
-    total[h] = (total[h] ?? 0) + 1;
-  }
-  return total;
+  return Object.fromEntries((data as { hora: string; total: number }[]).map((l) => [l.hora, l.total])) as Record<string, number>;
+}
+
+// ---- Dono, com login ----
+
+export async function criar(novo: NovoAgendamento) {
+  const { data, error } = await tabela().insert(novo).select().single();
+  if (error) throw traduzir(error);
+  return normalizar(data);
 }
 
 export async function listarDia(dia: string) {
@@ -160,7 +181,7 @@ export async function atualizar(
   const { data, error } = await q.select();
   if (error) throw traduzir(error);
   if (!data.length) {
-    throw new Error("Este agendamento mudou desde que você abriu a página. Atualize e tente de novo.");
+    throw new Error(MUDOU);
   }
   return normalizar(data[0]);
 }

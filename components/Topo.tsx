@@ -19,7 +19,7 @@ export default function Topo() {
   return (
     <>
       <header className="bg-tinta pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 px-4 pb-1 pt-3 sm:px-6 sm:pb-0 sm:pt-1">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 px-4 py-2 sm:px-6 sm:py-0">
           <Link href="/" className="flex items-center gap-2.5 py-2 text-xl font-bold tracking-wide focus-visible:outline-white">
             <Logo />
             {NOME}
@@ -30,7 +30,7 @@ export default function Topo() {
                 key={l.href}
                 href={l.href}
                 aria-current={caminho === l.href ? "page" : undefined}
-                className="border-b-4 border-transparent px-4 py-4 font-medium hover:border-white/50 focus-visible:outline-white aria-[current=page]:border-vermelho"
+                className="border-y-4 border-transparent px-4 py-3.5 font-medium hover:border-b-white/50 focus-visible:outline-white aria-[current=page]:border-b-vermelho"
               >
                 {l.nome}
               </Link>

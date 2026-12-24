@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { sair } from "@/app/painel/actions";
+import { sair } from "@/lib/acesso";
 import { atualizar, diasPendentes, listarDia, mensagemDeErro, procurar } from "@/lib/agenda";
 import type { Agendamento, Status } from "@/lib/types";
 import { dataCurta, dataLonga, dataNumerica, formatarCelular, linkWhatsApp, mensagemCliente, reais, somarDias, STATUS, totais } from "@/lib/utils";
@@ -41,7 +41,7 @@ const ABAS: { id: Aba; nome: string }[] = [
   { id: "precos", nome: "Preços" },
 ];
 
-export default function Painel({ comSenha }: { comSenha: boolean }) {
+export default function Painel() {
   const [aba, setAba] = useState<Aba>("agenda");
   const hoje = useHoje();
   const [dia, setDia] = useState(hoje);
@@ -178,7 +178,7 @@ export default function Painel({ comSenha }: { comSenha: boolean }) {
         <h1 className="text-3xl font-bold">Painel</h1>
         <div className="flex items-center gap-2">
           <button onClick={() => setEditando("novo")} className="botao-principal"><Plus className="h-5 w-5" /> Encaixar carro</button>
-          {comSenha && <form action={sair}><button className="min-h-[48px] px-3 font-semibold underline underline-offset-4">Sair</button></form>}
+          <button type="button" onClick={sair} className="min-h-[48px] px-3 font-semibold underline underline-offset-4">Sair</button>
         </div>
       </div>
 

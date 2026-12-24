@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { atualizar, buscarDoCliente, mensagemDeErro } from "@/lib/agenda";
+import { buscarDoCliente, cancelar, mensagemDeErro, remarcar } from "@/lib/agenda";
 import type { Agendamento, Status } from "@/lib/types";
 import { dataLonga, esquecerCliente, formatarCelular, guardarCliente, lerCliente, reais, soDigitos, STATUS } from "@/lib/utils";
 import Aviso from "./Aviso";
@@ -15,6 +15,8 @@ const PODE_MUDAR: Status[] = ["agendado", "confirmado"];
 
 export default function MeusAgendamentos() {
   const [celular, setCelular] = useState(() => formatarCelular(lerCliente().celular));
+  // O celular da lista mostrada; o do campo pode já ter sido alterado.
+  const [celularDaLista, setCelularDaLista] = useState(() => lerCliente().celular);
   const [lista, setLista] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState("");
   const [buscando, setBuscando] = useState(() => !!lerCliente().celular);
@@ -39,6 +41,7 @@ export default function MeusAgendamentos() {
     setBuscando(true);
     try {
       setLista(await buscarDoCliente(numero));
+      setCelularDaLista(numero);
       guardarCliente({ celular: numero });
     } catch (e) {
       setErro(mensagemDeErro(e));
@@ -58,14 +61,16 @@ export default function MeusAgendamentos() {
     setErroAcao("");
     setOcupado(true);
     try {
-      const novo = await atualizar(
-        acao.item.id,
-        acao.tipo === "cancelar"
-          ? { status: "cancelado" }
-          : { data_prevista: nova.data, hora_prevista: nova.hora, status: "agendado" },
-        PODE_MUDAR,
-      );
-      setLista((l) => l?.map((a) => (a.id === novo.id ? novo : a)) ?? null);
+      const { id } = acao.item;
+      let mudanca: Partial<Agendamento>;
+      if (acao.tipo === "cancelar") {
+        await cancelar(id, celularDaLista);
+        mudanca = { status: "cancelado" };
+      } else {
+        await remarcar(id, celularDaLista, nova.data, nova.hora);
+        mudanca = { data_prevista: nova.data, hora_prevista: nova.hora, status: "agendado" };
+      }
+      setLista((l) => l?.map((a) => (a.id === id ? { ...a, ...mudanca } : a)) ?? null);
       setAcao(null);
     } catch (e) {
       setErroAcao(mensagemDeErro(e));

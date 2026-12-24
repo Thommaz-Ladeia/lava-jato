@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { criar, mensagemDeErro } from "@/lib/agenda";
+import { mensagemDeErro, pedir } from "@/lib/agenda";
 import { PORTES, SERVICOS, WHATSAPP } from "@/lib/config";
 import type { Agendamento, Porte } from "@/lib/types";
 import { celularValido, dataLonga, faixaDePreco, formatarCelular, guardarCliente, guardarRascunho, horariosDoDia, lerCliente, lerRascunho, linkWhatsApp, mensagemPedido, placaValida, reais, soDigitos, type Rascunho } from "@/lib/utils";
@@ -112,13 +112,12 @@ function Formulario({ porteInicial, servicoInicial, noNavegador }: Props & { noN
     setErro("");
     setEnviando(true);
     try {
-      const salvo = await criar({
+      const salvo = await pedir({
         nome, modelo, celular, porte, preco,
         placa: dados.placa,
         servico: servico.nome,
         data_prevista: data,
         hora_prevista: hora,
-        status: "agendado",
         obs: dados.obs.trim(),
       });
       guardarCliente({ nome, modelo, celular, placa: dados.placa });

@@ -47,14 +47,122 @@ end $$;
 create index if not exists agenda_lavajato_dia
   on public.agenda_lavajato (data_prevista, hora_prevista);
 
--- 4. Permissões da FASE DE TESTES
--- ATENÇÃO: qualquer pessoa com o endereço do app consegue ler, alterar e apagar
--- os agendamentos. Não use com dados de clientes reais.
-grant select, insert, update, delete on public.agenda_lavajato to anon, authenticated;
-alter table public.agenda_lavajato enable row level security;
-drop policy if exists "testes_acesso_total" on public.agenda_lavajato;
-create policy "testes_acesso_total" on public.agenda_lavajato
-  for all to anon, authenticated using (true) with check (true);
+-- 4. Quem é dono. Ter uma conta não basta: é preciso estar nesta lista (veja supabase/dono.sql).
+create table if not exists public.donos (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.donos enable row level security;
+revoke all on public.donos from anon, authenticated;
 
--- 5. Avisa a API que as colunas mudaram
+create or replace function public.eh_dono() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.donos where user_id = auth.uid());
+$$;
+revoke all on function public.eh_dono() from public, anon;
+grant execute on function public.eh_dono() to authenticated;
+
+-- 5. Só o dono lê e altera a tabela. Apaga qualquer permissão anterior, inclusive a de testes.
+do $$
+declare
+  p record;
+begin
+  for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'agenda_lavajato' loop
+    execute format('drop policy %I on public.agenda_lavajato', p.policyname);
+  end loop;
+end $$;
+alter table public.agenda_lavajato enable row level security;
+revoke all on public.agenda_lavajato from anon, authenticated;
+grant select, insert, update, delete on public.agenda_lavajato to authenticated;
+create policy "somente_dono" on public.agenda_lavajato
+  for all to authenticated using ((select public.eh_dono())) with check ((select public.eh_dono()));
+
+-- 6. O que o cliente pode fazer sem login, só por estas funções
+create or replace function public.pedir_horario(
+  p_nome text, p_celular text, p_placa text, p_modelo text, p_porte text,
+  p_servico text, p_data date, p_hora time, p_preco numeric, p_obs text
+) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if length(trim(coalesce(p_nome, ''))) not between 1 and 80
+    or length(trim(coalesce(p_modelo, ''))) not between 1 and 60
+    or length(coalesce(p_servico, '')) not between 1 and 60
+    or length(coalesce(p_obs, '')) > 500
+    or coalesce(p_celular, '') !~ '^\d{10,11}$'
+    or coalesce(p_placa, '') !~ '^([A-Z]{3}\d[A-Z0-9]\d{2})?$'
+    or coalesce(p_porte, '') not in ('hatch', 'sedan', 'suv')
+    or p_preco is null or p_preco not between 0 and 10000 then
+    raise exception 'Confira os dados do pedido e tente de novo.';
+  end if;
+  if p_hora is null or p_data is null
+    or p_data not between (now() at time zone 'America/Bahia')::date and (now() at time zone 'America/Bahia')::date + 365 then
+    raise exception 'Escolha outro dia para o pedido.';
+  end if;
+  -- A situação é sempre "agendado": só o dono confirma.
+  insert into public.agenda_lavajato
+    (nome, celular, placa, modelo, porte, servico, data_prevista, hora_prevista, preco, status, obs)
+  values
+    (trim(p_nome), p_celular, coalesce(p_placa, ''), trim(p_modelo), p_porte, p_servico, p_data, p_hora, p_preco, 'agendado', coalesce(p_obs, ''));
+end $$;
+
+-- Só a quantidade por horário, sem dados de ninguém.
+create or replace function public.carros_por_horario(p_data date)
+returns table (hora text, total bigint)
+language sql stable security definer set search_path = '' as $$
+  select to_char(a.hora_prevista, 'HH24:MI'), count(*)
+  from public.agenda_lavajato a
+  where a.data_prevista = p_data and a.status is distinct from 'cancelado' and a.hora_prevista is not null
+  group by 1;
+$$;
+
+-- Não devolve nome nem observação: quem consulta só provou que sabe o celular.
+create or replace function public.horarios_do_cliente(p_celular text)
+returns table (id text, modelo text, placa text, porte text, servico text, data_prevista date, hora_prevista time, preco numeric, status text)
+language sql stable security definer set search_path = '' as $$
+  select a.id::text, a.modelo, a.placa, a.porte, a.servico, a.data_prevista, a.hora_prevista, a.preco, a.status
+  from public.agenda_lavajato a
+  where a.celular = p_celular and p_celular ~ '^\d{10,11}$'
+  order by a.data_prevista desc, a.hora_prevista desc
+  limit 50;
+$$;
+
+-- Verdadeiro se mudou; falso se o agendamento não é desse celular ou já não pode mudar.
+create or replace function public.cliente_remarcar(p_id text, p_celular text, p_data date, p_hora time) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_hora is null or p_data is null
+    or p_data not between (now() at time zone 'America/Bahia')::date and (now() at time zone 'America/Bahia')::date + 365 then
+    raise exception 'Escolha outro dia para o pedido.';
+  end if;
+  update public.agenda_lavajato a
+  set data_prevista = p_data, hora_prevista = p_hora, status = 'agendado'
+  where a.id::text = p_id and a.celular = p_celular and p_celular ~ '^\d{10,11}$' and a.status in ('agendado', 'confirmado');
+  return found;
+end $$;
+
+create or replace function public.cliente_cancelar(p_id text, p_celular text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.agenda_lavajato a
+  set status = 'cancelado'
+  where a.id::text = p_id and a.celular = p_celular and p_celular ~ '^\d{10,11}$' and a.status in ('agendado', 'confirmado');
+  return found;
+end $$;
+
+do $$
+declare
+  f regprocedure;
+begin
+  foreach f in array array[
+    'public.pedir_horario(text,text,text,text,text,text,date,time,numeric,text)',
+    'public.carros_por_horario(date)',
+    'public.horarios_do_cliente(text)',
+    'public.cliente_remarcar(text,text,date,time)',
+    'public.cliente_cancelar(text,text)'
+  ]::regprocedure[] loop
+    execute format('revoke all on function %s from public', f);
+    execute format('grant execute on function %s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- 7. Avisa a API que as colunas mudaram
 notify pgrst, 'reload schema';
