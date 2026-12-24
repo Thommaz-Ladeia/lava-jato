@@ -20,16 +20,18 @@ export const viewport: Viewport = { themeColor: "#141414", viewportFit: "cover" 
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`scroll-pt-[env(safe-area-inset-top)] scroll-pb-[calc(var(--barra)+212px)] sm:scroll-pb-0 ${barlow.variable} ${condensada.variable}`}>
-      <body className="flex min-h-dvh flex-col pb-[calc(var(--barra)+68px)] font-sans sm:pb-0">
+    <html lang="pt-BR" className={`scroll-pt-[calc(env(safe-area-inset-top)+64px)] sm:scroll-pt-0 scroll-pb-[calc(var(--barra)+80px)] sm:scroll-pb-0 ${barlow.variable} ${condensada.variable}`}>
+      <body className="flex min-h-dvh flex-col font-sans">
         <Topo />
-        <main className="flex-1">{children}</main>
-        <footer className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-3 px-4 py-6 text-sm text-nevoa sm:px-6">
-          <p>{FUNCIONAMENTO}</p>
-          <Link href="/painel" className="underline underline-offset-4 hover:text-tinta">
-            Painel do lava-jato
-          </Link>
-        </footer>
+        <div className="flex flex-1 flex-col bg-white pb-[calc(var(--barra)+68px)] sm:pb-0">
+          <main className="flex-1">{children}</main>
+          <footer className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-3 px-4 py-6 text-sm text-nevoa sm:px-6">
+            <p>{FUNCIONAMENTO}</p>
+            <Link href="/painel" className="underline underline-offset-4 hover:text-tinta">
+              Painel do lava-jato
+            </Link>
+          </footer>
+        </div>
       </body>
     </html>
   );

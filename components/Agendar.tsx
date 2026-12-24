@@ -178,7 +178,7 @@ function Formulario({ porteInicial, servicoInicial, noNavegador }: Props & { noN
         </div>
         <h2 ref={titulo} tabIndex={-1} className="mb-5 mt-5 scroll-mt-4 text-[26px] font-bold leading-tight focus:outline-none">{PASSOS[passo]}</h2>
 
-        <div className="flex-1 pb-8">
+        <div className="pb-5 sm:flex-1 sm:pb-8">
           {passo === 0 && (
             <div className="grid gap-3">
               {PORTES.map((p) => (
@@ -231,7 +231,7 @@ function Formulario({ porteInicial, servicoInicial, noNavegador }: Props & { noN
           {erro && <div className="mt-5"><Aviso>{erro}</Aviso></div>}
         </div>
 
-        <div className="sticky bottom-[calc(var(--barra)+72px)] z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-linha bg-white px-3 py-2.5 shadow-lg sm:bottom-0 sm:-mx-6 sm:flex-nowrap sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-6 sm:py-3 sm:shadow-none lg:mx-0 lg:px-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 bg-white sm:sticky sm:bottom-0 sm:z-10 sm:-mx-6 sm:flex-nowrap sm:border-t sm:border-linha sm:px-6 sm:py-3 lg:mx-0 lg:px-0">
           {/* No celular: "Voltar" e preço em cima, botão principal na largura toda. */}
           <div className={`order-2 ml-auto leading-tight sm:order-none sm:ml-0 sm:mr-auto sm:block ${preco > 0 ? "" : "hidden"}`}>
             {preco > 0 && (

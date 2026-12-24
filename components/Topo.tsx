@@ -18,9 +18,8 @@ export default function Topo() {
   const caminho = usePathname();
   return (
     <>
-      {/* Faixa sólida atrás do relógio e da bateria. Sem ela, o iPhone desfoca o que passa por baixo. */}
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-tinta" />
-      <header className="bg-tinta pt-[env(safe-area-inset-top)] text-white">
+      {/* No celular fica preso no topo: o iPhone usa a cor dele na área do relógio, em vez de desfocar o conteúdo. */}
+      <header className="sticky top-0 z-30 bg-tinta pt-[env(safe-area-inset-top)] text-white sm:static">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 px-4 py-2 sm:px-6 sm:py-0">
           <Link href="/" className="flex items-center gap-2.5 py-2 text-xl font-bold tracking-wide focus-visible:outline-white">
             <Logo />
@@ -41,6 +40,8 @@ export default function Topo() {
         </div>
       </header>
 
+      {/* Mesma ideia embaixo: mantém branca a área da barrinha, e não preta como o fundo da página. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-1 bg-white sm:hidden" />
       <nav aria-label="Principal" className="vidro fixed inset-x-3 bottom-[var(--barra)] z-20 mx-auto grid h-16 max-w-md grid-cols-4 gap-1 rounded-full p-1.5 sm:hidden">
         {LINKS.map(({ href, curto, Icone }) => (
           <Link
