@@ -11,13 +11,16 @@ const condensada = Barlow_Condensed({ subsets: ["latin"], weight: ["700"], varia
 export const metadata: Metadata = {
   title: { default: `${NOME}: agende a lavagem do seu carro`, template: `%s | ${NOME}` },
   description: "Escolha o serviço, o dia e o horário previsto para lavar seu carro.",
+  // Na tela de início do iPhone, o app vai até o topo da tela, por trás do relógio (veja Topo.tsx).
+  appleWebApp: { capable: true, title: NOME, statusBarStyle: "black-translucent" },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = { themeColor: "#141414", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`scroll-pb-[calc(var(--barra)+212px)] sm:scroll-pb-0 ${barlow.variable} ${condensada.variable}`}>
+    <html lang="pt-BR" className={`scroll-pt-[env(safe-area-inset-top)] scroll-pb-[calc(var(--barra)+212px)] sm:scroll-pb-0 ${barlow.variable} ${condensada.variable}`}>
       <body className="flex min-h-dvh flex-col pb-[calc(var(--barra)+68px)] font-sans sm:pb-0">
         <Topo />
         <main className="flex-1">{children}</main>

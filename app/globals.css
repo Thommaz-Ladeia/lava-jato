@@ -28,6 +28,11 @@
   .opcao { @apply rounded-lg border-2 border-linha bg-white text-left transition-colors hover:border-vermelho aria-pressed:border-vermelho aria-pressed:bg-cinza; }
 }
 
+/* Aberto pela tela de início: sem o "elástico" que mostrava branco acima do topo preto. */
+@media (display-mode: standalone) {
+  html { overscroll-behavior-y: none; }
+}
+
 /* Vidro: desfoca e satura o que passa por trás, com brilho nas bordas. */
 @layer components {
   .vidro {
