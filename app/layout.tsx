@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },
 };
 
-export const viewport: Viewport = { themeColor: "#141414", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#000000", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

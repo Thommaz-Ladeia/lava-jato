@@ -19,7 +19,7 @@ export default function Topo() {
   return (
     <>
       {/* No celular fica preso no topo: o iPhone usa a cor dele na área do relógio, em vez de desfocar o conteúdo. */}
-      <header className="sticky top-0 z-30 bg-tinta pt-[env(safe-area-inset-top)] text-white sm:static">
+      <header className="sticky top-0 z-30 bg-black pt-[env(safe-area-inset-top)] text-white sm:static">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-4 px-4 py-2 sm:px-6 sm:py-0">
           <Link href="/" className="flex items-center gap-2.5 py-2 text-xl font-bold tracking-wide focus-visible:outline-white">
             <Logo />

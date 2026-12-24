@@ -4,14 +4,14 @@
 
 @layer base {
   html {
-    @apply bg-tinta;
+    @apply bg-black;
     -webkit-tap-highlight-color: transparent;
     /* Distância da barra de navegação até o fim da tela, acima da barrinha de gestos do celular. */
     --barra: max(0.75rem, env(safe-area-inset-bottom));
   }
   body {
-    /* O iPhone pinta a área do relógio com o fundo da página: preto, como o topo. O branco fica no conteúdo (layout.tsx). */
-    @apply bg-tinta text-tinta antialiased;
+    /* O iPhone pinta a área do relógio com o fundo da página. Preto puro, como o topo: a sombra que o iOS põe ali não aparece. O branco fica no conteúdo (layout.tsx). */
+    @apply bg-black text-tinta antialiased;
     /* Celular deitado: desvia do recorte da câmera. */
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);

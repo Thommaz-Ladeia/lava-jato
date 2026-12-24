@@ -166,7 +166,7 @@ function Formulario({ porteInicial, servicoInicial, noNavegador }: Props & { noN
 
   return (
     <form onSubmit={enviar} onChange={() => setErro("")} noValidate className="mx-auto max-w-6xl lg:grid lg:min-h-[640px] lg:grid-cols-[5fr_6fr] lg:gap-10 lg:p-6">
-      <section className="flex flex-col justify-between bg-tinta px-4 pb-3 pt-5 text-white sm:px-6 lg:rounded-2xl lg:p-10">
+      <section className="flex flex-col justify-between bg-black px-4 pb-3 pt-5 text-white sm:px-6 lg:rounded-2xl lg:p-10">
         <h1 className="max-w-[15ch] text-[32px] font-bold leading-[1.08] sm:text-5xl">Deixe a sujeira com a gente</h1>
         <Carro porte={porte ?? "hatch"} servico={servicoId} className="mx-auto -mb-1 w-full max-w-[300px] lg:max-w-none" />
       </section>
