@@ -1,0 +1,6 @@
+nome,celular,placa,modelo,porte,servico,data_prevista,hora_prevista,preco,status,obs
+Cliente Teste 1,77900000001,ABC1D23,Onix,hatch,Lavagem simples,2026-12-28,08:00,40.00,agendado,Exemplo: buscar antes do almoço
+Cliente Teste 2,77900000002,DEF2E34,Corolla,sedan,Lavagem completa,2026-12-28,09:00,80.00,confirmado,
+Cliente Teste 3,77900000003,GHI3F45,Compass,suv,Higienização interna,2026-12-28,13:00,280.00,lavando,Exemplo: mancha no banco de trás
+Cliente Teste 4,77900000004,JKL4567,Gol,hatch,Polimento,2026-12-29,08:00,300.00,agendado,
+Cliente Teste 5,77900000005,MNO5H67,Toro,suv,Lavagem completa,2026-12-29,14:00,100.00,cancelado,
