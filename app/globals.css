@@ -6,6 +6,7 @@
   html {
     @apply bg-black;
     -webkit-tap-highlight-color: transparent;
+    --folga-topo: 0px;
     /* Distância da barra de navegação até o fim da tela, acima da barrinha de gestos do celular. */
     --barra: max(0.75rem, env(safe-area-inset-bottom));
   }
@@ -32,7 +33,11 @@
 
 /* Aberto pela tela de início: sem o "elástico" que mostrava branco acima do topo preto. */
 @media (display-mode: standalone) {
-  html { overscroll-behavior-y: none; }
+  html {
+    overscroll-behavior-y: none;
+    /* Afasta o logo do desfoque que o iOS aplica logo abaixo do relógio. */
+    --folga-topo: 12px;
+  }
 }
 
 /* Vidro: desfoca e satura o que passa por trás, com brilho nas bordas. */
