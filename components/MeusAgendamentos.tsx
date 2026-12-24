@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { buscarDoCliente, cancelar, mensagemDeErro, remarcar } from "@/lib/agenda";
 import type { Agendamento, Status } from "@/lib/types";
-import { dataLonga, esquecerCliente, formatarCelular, guardarCliente, lerCliente, reais, soDigitos, STATUS } from "@/lib/utils";
+import { dataLonga, esquecerCliente, formatarCelular, guardarCliente, lerCliente, soDigitos } from "@/lib/utils";
 import Aviso from "./Aviso";
 import Carregando from "./Carregando";
+import Cartao from "./Cartao";
 import Dialogo from "./Dialogo";
 import EscolherHorario from "./EscolherHorario";
-import { Placa } from "./Placa";
 
 const PODE_MUDAR: Status[] = ["agendado", "confirmado"];
 
@@ -109,26 +109,16 @@ export default function MeusAgendamentos() {
         </p>
       )}
 
-      <ul className="mt-6 divide-y divide-linha">
+      <ul className="mt-6 grid gap-2.5">
         {lista?.map((a) => (
-          <li key={a.id} className="py-6">
-            <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-              <Placa valor={a.placa} />
-              <div className="min-w-[200px] flex-1">
-                <p className="text-lg font-bold">{a.servico}</p>
-                <p>{a.modelo}</p>
-                <p className="first-letter:uppercase">{dataLonga(a.data_prevista)}, às {a.hora_prevista}</p>
-                <p>{reais(a.preco)}{a.status === "agendado" && " previsto"}</p>
-              </div>
-              <span className={`rounded-md px-2.5 py-1 text-sm font-semibold ${STATUS[a.status]?.cor}`}>{STATUS[a.status]?.nome ?? a.status}</span>
-            </div>
+          <Cartao key={a.id} a={a} quando={dataLonga(a.data_prevista)}>
             {PODE_MUDAR.includes(a.status) && (
-              <div className="mt-4 flex gap-3">
-                <button onClick={() => abrir("remarcar", a)} className="botao-neutro">Remarcar</button>
-                <button onClick={() => abrir("cancelar", a)} className="botao text-vermelho-escuro hover:bg-vermelho-claro">Cancelar</button>
-              </div>
+              <>
+                <button onClick={() => abrir("remarcar", a)} className="botao-neutro !min-h-[44px] flex-1 !px-3 sm:flex-none">Remarcar</button>
+                <button onClick={() => abrir("cancelar", a)} className="botao !min-h-[44px] flex-1 !px-3 text-vermelho-escuro hover:bg-vermelho-claro sm:flex-none">Cancelar</button>
+              </>
             )}
-          </li>
+          </Cartao>
         ))}
       </ul>
 

@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { sair } from "@/lib/acesso";
 import { atualizar, diasPendentes, listarDia, mensagemDeErro, procurar } from "@/lib/agenda";
 import type { Agendamento, Status } from "@/lib/types";
-import { dataCurta, dataLonga, dataNumerica, formatarCelular, linkWhatsApp, mensagemCliente, reais, somarDias, STATUS, totais } from "@/lib/utils";
+import { dataCurta, dataLonga, dataNumerica, linkWhatsApp, mensagemCliente, reais, somarDias, STATUS, totais } from "@/lib/utils";
 import { useHoje } from "@/lib/useHoje";
 import Aviso from "./Aviso";
 import Carregando from "./Carregando";
+import Cartao from "./Cartao";
 import EditarAgendamento from "./EditarAgendamento";
 import IconeWhatsApp from "./IconeWhatsApp";
 import Resumo from "./Resumo";
@@ -251,31 +252,13 @@ export default function Painel() {
           const rotulo = proximo ? "hidden sm:inline" : "";
           const secundario = `botao-neutro !min-h-[44px] !px-3 ${proximo ? "" : "flex-1 sm:flex-none"}`;
           return (
-            <li key={a.id} className="rounded-xl border border-linha p-3 sm:flex sm:items-center sm:gap-5 sm:px-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2 sm:justify-start sm:gap-3">
-                  <p className="min-w-0 break-words text-lg font-bold leading-6">
-                    <span className="mr-2 tabular-nums">{a.hora_prevista}</span>
-                    {a.modelo}
-                  </p>
-                  <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${STATUS[a.status]?.cor}`}>{STATUS[a.status]?.nome ?? a.status}</span>
-                </div>
-                {buscando && <p className="text-sm font-semibold">{dataNumerica(a.data_prevista)}</p>}
-                <p className="mt-0.5">{a.servico}, <strong className="font-semibold">{reais(a.preco)}</strong></p>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-nevoa">
-                  <span>{a.nome}{a.celular && <>, <span className="whitespace-nowrap">{formatarCelular(a.celular)}</span></>}</span>
-                  {a.placa && <span className="rounded border border-tinta px-1.5 font-placa text-sm font-bold leading-[18px] tracking-wide text-tinta">{a.placa}</span>}
-                </p>
-                {a.obs && <p className="mt-0.5 break-words text-sm">Obs.: {a.obs}</p>}
-              </div>
-              <div className="mt-2.5 flex gap-2 sm:mt-0 sm:shrink-0">
-                {proximo && (
-                  <button disabled={salvando === a.id} onClick={() => avancar(a, proximo.status, proximo.avisar && !!a.celular)} className="botao-principal !min-h-[44px] flex-1 !px-3 sm:flex-none sm:!px-4">{proximo.avisar && a.celular && <IconeWhatsApp />}{proximo.botao}{proximo.avisar && a.celular && " e avisar"}</button>
-                )}
-                <button onClick={() => setEditando(a)} className={secundario} aria-label={`Editar ${a.modelo}${a.placa && `, placa ${a.placa}`}`}><Pencil className="h-4 w-4" /> <span className={rotulo}>Editar</span></button>
-                {a.celular && <a href={linkWhatsApp(a.celular, mensagemCliente(a))} target="_blank" rel="noopener noreferrer" className={secundario} aria-label={`Avisar ${a.nome} no WhatsApp`}><IconeWhatsApp /> <span className={rotulo}>Avisar</span></a>}
-              </div>
-            </li>
+            <Cartao key={a.id} a={a} quando={buscando ? dataNumerica(a.data_prevista) : undefined}>
+              {proximo && (
+                <button disabled={salvando === a.id} onClick={() => avancar(a, proximo.status, proximo.avisar && !!a.celular)} className="botao-principal !min-h-[44px] flex-1 !px-3 sm:flex-none sm:!px-4">{proximo.avisar && a.celular && <IconeWhatsApp />}{proximo.botao}{proximo.avisar && a.celular && " e avisar"}</button>
+              )}
+              <button onClick={() => setEditando(a)} className={secundario} aria-label={`Editar ${a.modelo}${a.placa && `, placa ${a.placa}`}`}><Pencil className="h-4 w-4" /> <span className={rotulo}>Editar</span></button>
+              {a.celular && <a href={linkWhatsApp(a.celular, mensagemCliente(a))} target="_blank" rel="noopener noreferrer" className={secundario} aria-label={`Avisar ${a.nome} no WhatsApp`}><IconeWhatsApp /> <span className={rotulo}>Avisar</span></a>}
+            </Cartao>
           );
         })}
       </ul>
