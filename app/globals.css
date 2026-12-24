@@ -18,6 +18,10 @@
     padding-right: env(safe-area-inset-right);
   }
   :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-vermelho; }
+  /* No iPhone, data e hora têm largura própria e passavam do limite do modal. */
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  ::-webkit-date-and-time-value { text-align: left; }
+  fieldset { min-width: 0; }
   dialog::backdrop { background: rgb(0 0 0 / 0.65); }
 }
 
@@ -27,7 +31,15 @@
   .botao-neutro { @apply botao bg-cinza text-tinta hover:bg-cinza-escuro; }
   .botao-perigo { @apply botao bg-tinta text-white hover:bg-black; }
   .rotulo { @apply mb-1.5 block text-sm font-semibold; }
-  .campo { @apply block min-h-[48px] w-full rounded-lg border border-[#8A8A8A] bg-white px-3.5 text-base text-tinta placeholder:text-[#707070]; }
+  .campo { @apply block min-h-[48px] w-full rounded-lg border border-[#8A8A8A] bg-white px-3.5 py-[11px] text-base leading-6 text-tinta placeholder:text-[#707070]; }
+  input[type="date"].campo, input[type="time"].campo { height: 48px; padding-top: 9px; padding-bottom: 9px; }
+  /* Listas com a mesma altura dos outros campos também no Safari, que ignora a altura do estilo nativo. */
+  select.campo {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2.5rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.875rem center / 1.125rem;
+  }
   .opcao { @apply rounded-lg border-2 border-linha bg-white text-left transition-colors hover:border-vermelho aria-pressed:border-vermelho aria-pressed:bg-cinza; }
 }
 

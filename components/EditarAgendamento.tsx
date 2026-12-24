@@ -70,11 +70,11 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
   return (
     <Dialogo titulo={item ? "Editar agendamento" : "Encaixar carro"} aoFechar={aoFechar}>
       <form onSubmit={salvar} noValidate className="grid grid-cols-2 gap-4">
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <label htmlFor="e-data" className="rotulo">Dia previsto</label>
           <input id="e-data" type="date" value={f.data_prevista} onChange={(e) => mudar({ data_prevista: e.target.value })} className="campo" />
         </div>
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <label htmlFor="e-hora" className="rotulo">Horário previsto</label>
           <input id="e-hora" type="time" value={f.hora_prevista} onChange={(e) => mudar({ hora_prevista: e.target.value })} className="campo" />
         </div>
