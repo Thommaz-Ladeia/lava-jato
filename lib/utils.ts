@@ -1,4 +1,4 @@
-import { DIAS_FECHADOS, HORARIOS, SERVICOS } from "./config";
+import { DIAS_FECHADOS, HORARIOS, NOME, SERVICOS } from "./config";
 import type { Agendamento, Porte, Status } from "./types";
 
 export const soDigitos = (v: string) => v.replace(/\D/g, "");
@@ -11,11 +11,25 @@ export function formatarCelular(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, corte)}${resto && `-${resto}`}`;
 }
 
+const DDDS = new Set(
+  ("11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 " +
+    "61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99").split(" "),
+);
+
+// Celular com 9 na frente ou fixo (que também pode ter WhatsApp), com DDD que existe.
+export function celularValido(v: string) {
+  const d = soDigitos(v);
+  return DDDS.has(d.slice(0, 2)) && /^\d{2}(9\d{8}|[2-5]\d{7})$/.test(d) && !/(\d)\1{7}$/.test(d);
+}
+
+// Para comparar nomes sem diferenciar acentos nem maiúsculas.
+export const semAcento = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export const limparPlaca = (v: string) =>
   v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
 
-// Aceita o padrão antigo (ABC1234) e o Mercosul (ABC1D23).
-export const placaValida = (v: string) => /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(v);
+// A placa é opcional. Se vier, aceita o padrão antigo (ABC1234) e o Mercosul (ABC1D23).
+export const placaValida = (v: string) => !v || /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(v);
 
 export const reais = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -44,6 +58,33 @@ export const dataLonga = (iso: string) =>
 export const dataCurta = (iso: string) =>
   deISO(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
+export const dataNumerica = (iso: string) => deISO(iso).toLocaleDateString("pt-BR");
+
+export const nomeDoMes = (iso: string) => deISO(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+// Semana de segunda a domingo.
+export function limitesDaSemana(iso: string): [string, string] {
+  const inicio = somarDias(iso, -((deISO(iso).getDay() + 6) % 7));
+  return [inicio, somarDias(inicio, 6)];
+}
+
+export function limitesDoMes(iso: string): [string, string] {
+  const d = deISO(iso);
+  return [paraISO(new Date(d.getFullYear(), d.getMonth(), 1)), paraISO(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
+}
+
+// Previsto soma tudo que não foi cancelado; recebido, só o que foi entregue.
+export function totais(lista: Agendamento[]) {
+  const soma = (l: Agendamento[]) => l.reduce((t, a) => t + a.preco, 0);
+  const validos = lista.filter((a) => a.status !== "cancelado");
+  return {
+    carros: validos.length,
+    cancelados: lista.length - validos.length,
+    previsto: soma(validos),
+    recebido: soma(validos.filter((a) => a.status === "entregue")),
+  };
+}
+
 export const diaFechado = (iso: string) => DIAS_FECHADOS.includes(deISO(iso).getDay());
 
 // Horários oferecidos ao cliente. Hoje, só os que ainda não passaram.
@@ -66,13 +107,19 @@ export function proximosDias(quantos: number) {
 export const precoPrevisto = (servico: string, porte: Porte) =>
   SERVICOS.find((s) => s.nome === servico)?.precos[porte] ?? 0;
 
+// Do serviço mais barato ao mais caro para o porte.
+export function faixaDePreco(porte: Porte) {
+  const precos = SERVICOS.map((s) => s.precos[porte]);
+  return `De ${reais(Math.min(...precos))} a ${reais(Math.max(...precos))}`;
+}
+
 export const STATUS: Record<Status, { nome: string; cor: string }> = {
-  agendado: { nome: "Aguardando confirmação", cor: "bg-amarelo text-tinta" },
-  confirmado: { nome: "Confirmado", cor: "bg-agua text-azul-escuro" },
-  lavando: { nome: "Lavando", cor: "bg-azul text-white" },
-  pronto: { nome: "Pronto", cor: "bg-[#CFF3DC] text-[#0B5A2C]" },
-  entregue: { nome: "Entregue", cor: "bg-slate-200 text-slate-700" },
-  cancelado: { nome: "Cancelado", cor: "bg-[#FBE0E2] text-perigo" },
+  agendado: { nome: "Aguardando confirmação", cor: "bg-vermelho text-white" },
+  confirmado: { nome: "Confirmado", cor: "bg-white text-tinta ring-1 ring-inset ring-tinta" },
+  lavando: { nome: "Lavando", cor: "bg-tinta text-white" },
+  pronto: { nome: "Pronto", cor: "bg-white text-vermelho-escuro ring-2 ring-inset ring-vermelho" },
+  entregue: { nome: "Entregue", cor: "bg-cinza-escuro text-tinta" },
+  cancelado: { nome: "Cancelado", cor: "bg-cinza text-nevoa line-through" },
 };
 
 export function linkWhatsApp(numero: string, texto: string) {
@@ -81,24 +128,43 @@ export function linkWhatsApp(numero: string, texto: string) {
   return `https://wa.me/${destino}?text=${encodeURIComponent(texto)}`;
 }
 
+export const carroComPlaca = (a: Pick<Agendamento, "modelo" | "placa">) =>
+  a.placa ? `${a.modelo} (${a.placa})` : a.modelo;
+
+// Uma informação por linha. No WhatsApp, *texto* aparece em negrito.
+const detalhes = (a: Agendamento, valor: string) =>
+  [
+    `*Carro:* ${carroComPlaca(a)}`,
+    `*Serviço:* ${a.servico}`,
+    `*Dia:* ${dataLonga(a.data_prevista)}`,
+    `*Horário:* ${a.hora_prevista}`,
+    `*${valor}:* ${reais(a.preco)}`,
+  ].join("\n");
+
+const paragrafos = (...p: string[]) => p.join("\n\n");
+
+/** Do lava-jato para o cliente, conforme a situação. */
 export function mensagemCliente(a: Agendamento) {
   const oi = `Olá, ${a.nome.split(" ")[0]}!`;
-  const carro = `${a.modelo} (${a.placa})`;
-  const quando = `${dataLonga(a.data_prevista)}, às ${a.hora_prevista}`;
   switch (a.status) {
     case "agendado":
+      return paragrafos(oi, `Recebemos seu pedido no *${NOME}*. Esta é a previsão:`, detalhes(a, "Valor previsto"), "Avisaremos quando o horário for confirmado.");
     case "confirmado":
-      return `${oi} Previsão para o seu ${carro}: ${a.servico}, ${quando}. Valor previsto: ${reais(a.preco)}.`;
+      return paragrafos(oi, `Seu horário no *${NOME}* está *confirmado*.`, detalhes(a, "Valor previsto"), "Se precisar mudar, é só responder esta mensagem.");
     case "lavando":
-      return `${oi} Começamos a cuidar do seu ${carro}. Avisamos quando estiver pronto.`;
+      return paragrafos(oi, `Começamos a cuidar do seu carro no *${NOME}*.`, `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}`, "Avisaremos quando estiver pronto.");
     case "pronto":
-      return `${oi} Seu ${carro} está pronto para retirada. Valor: ${reais(a.preco)}.`;
+      return paragrafos(oi, "Seu carro está *pronto para retirada*.", `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}\n*Valor:* ${reais(a.preco)}`, `Esperamos você no *${NOME}*.`);
     case "entregue":
-      return `${oi} Obrigado por trazer seu ${carro}. Até a próxima!`;
+      return paragrafos(oi, `Obrigado por trazer seu ${a.modelo} ao *${NOME}*. Até a próxima!`);
     case "cancelado":
-      return `${oi} O agendamento do seu ${carro} para ${quando} foi cancelado.`;
+      return paragrafos(oi, `Seu horário no *${NOME}* foi *cancelado*.`, `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}\n*Dia:* ${dataLonga(a.data_prevista)}\n*Horário:* ${a.hora_prevista}`, "Para marcar outro horário, é só responder esta mensagem.");
   }
 }
+
+/** Do cliente para o lava-jato, depois de agendar. */
+export const mensagemPedido = (a: Agendamento) =>
+  paragrafos("Olá! Pedi um horário pelo app.", `*Nome:* ${a.nome}\n${detalhes(a, "Valor previsto")}${a.obs && `\n*Observação:* ${a.obs}`}`, "Pode confirmar, por favor?");
 
 // Dados do cliente guardados neste aparelho para o próximo agendamento.
 const CHAVE = "lavacar_cliente";
@@ -119,6 +185,30 @@ export function guardarCliente(c: Partial<Cliente>) {
   } catch {
     // Navegador sem armazenamento: o app funciona, só não lembra os dados.
   }
+}
+
+// Escolhas do agendamento em andamento. Somem ao fechar a aba.
+const CHAVE_RASCUNHO = "lavacar_rascunho";
+export type Rascunho = {
+  porte?: Porte;
+  servicoId?: string;
+  data: string;
+  hora: string;
+  dados: Cliente & { obs: string };
+};
+
+export function lerRascunho(): Rascunho | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function guardarRascunho(r: Rascunho) {
+  try {
+    sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r));
+  } catch {}
 }
 
 export function esquecerCliente() {

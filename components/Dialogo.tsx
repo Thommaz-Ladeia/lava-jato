@@ -29,7 +29,7 @@ export default function Dialogo({ titulo, aoFechar, children }: { titulo: string
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <h2 id={id} className="text-2xl font-bold leading-tight">{titulo}</h2>
-        <button type="button" onClick={aoFechar} aria-label="Fechar" className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-agua">
+        <button type="button" onClick={aoFechar} aria-label="Fechar" className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-cinza">
           <X className="h-5 w-5" />
         </button>
       </div>

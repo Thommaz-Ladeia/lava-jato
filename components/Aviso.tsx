@@ -1,7 +1,8 @@
-export default function Aviso({ children }: { children: React.ReactNode }) {
+export default function Aviso({ children, aoTentar }: { children: React.ReactNode; aoTentar?: () => void }) {
   return (
-    <p role="alert" className="rounded-lg bg-[#FBE0E2] px-4 py-3 font-medium text-[#8A1823]">
-      {children}
-    </p>
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-vermelho-claro px-4 py-3 font-medium text-vermelho-escuro">
+      <p>{children}</p>
+      {aoTentar && <button type="button" onClick={aoTentar} className="botao-neutro !bg-white">Tentar de novo</button>}
+    </div>
   );
 }

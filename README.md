@@ -1,11 +1,11 @@
-# LavaCar
+# BOX DETAIL
 
 App de agendamento de lavagem de carro, feito com Next.js e Supabase.
 
 - **Agendar:** porte do carro, serviço, dia, horário previsto e dados do cliente.
 - **Serviços:** preços previstos por porte.
-- **Meus horários:** o cliente consulta por placa e celular, remarca ou cancela.
-- **Painel** (`/painel`): o lava-jato confirma pedidos, ajusta horário e preço, encaixa carros e avisa o cliente no WhatsApp.
+- **Meus horários:** o cliente consulta pelo celular, remarca ou cancela.
+- **Painel** (`/painel`): o lava-jato confirma pedidos, ajusta horário e preço, encaixa carros e avisa o cliente no WhatsApp. Tem busca por nome, celular ou placa, e mostra o resumo do dia, da semana e do mês e a tabela de preços.
 
 O horário e o preço são previsões. Mais de um carro pode pedir o mesmo horário, e o lava-jato ajusta no painel.
 
@@ -28,7 +28,7 @@ Preencha o `.env.local` antes do último comando:
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Endereço do projeto no Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave pública (`anon`) do projeto |
-| `ADMIN_PASSWORD` | Senha do painel |
+| `ADMIN_PASSWORD` | Senha do painel. **Vazia, o painel fica aberto para qualquer pessoa** |
 | `NEXT_PUBLIC_WHATSAPP` | WhatsApp do lava-jato com DDD (opcional) |
 
 O app abre em http://localhost:3000.

@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { carrosPorHorario } from "@/lib/agenda";
-import { dataCurta, dataLonga, diaFechado, hojeISO, horariosDoDia, proximosDias, somarDias } from "@/lib/utils";
+import { dataCurta, dataLonga, diaFechado, horariosDoDia, proximosDias, somarDias } from "@/lib/utils";
+import { useHoje } from "@/lib/useHoje";
 
 type Props = { data: string; hora: string; aoMudar: (data: string, hora: string) => void };
 
 /** Dia e hora são uma previsão: horários com outros carros continuam disponíveis. */
 export default function EscolherHorario({ data, hora, aoMudar }: Props) {
   const [movimento, setMovimento] = useState<{ dia: string; total: Record<string, number> } | null>(null);
+  const hoje = useHoje();
   const dias = proximosDias(6);
   const horarios = data ? horariosDoDia(data) : [];
 
@@ -25,8 +27,8 @@ export default function EscolherHorario({ data, hora, aoMudar }: Props) {
   }, [data]);
 
   const nomeDoDia = (iso: string) => {
-    if (iso === hojeISO()) return "Hoje";
-    if (iso === somarDias(hojeISO(), 1)) return "Amanhã";
+    if (iso === hoje) return "Hoje";
+    if (iso === somarDias(hoje, 1)) return "Amanhã";
     return dataLonga(iso).split(/-|,/)[0];
   };
 
@@ -44,7 +46,7 @@ export default function EscolherHorario({ data, hora, aoMudar }: Props) {
         </div>
         <label className="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold">
           Outra data
-          <input type="date" min={hojeISO()} value={data} onChange={(e) => aoMudar(e.target.value, "")} className="campo w-auto" />
+          <input type="date" min={hoje} value={data} onChange={(e) => aoMudar(e.target.value, "")} className="campo w-auto" />
         </label>
       </fieldset>
 
@@ -66,7 +68,7 @@ export default function EscolherHorario({ data, hora, aoMudar }: Props) {
               })}
             </div>
           ) : (
-            <p className="rounded-lg bg-agua px-4 py-3">
+            <p className="rounded-lg bg-cinza px-4 py-3">
               {diaFechado(data) ? "Não abrimos neste dia." : "Não há mais horários neste dia."} Escolha outra data.
             </p>
           )}

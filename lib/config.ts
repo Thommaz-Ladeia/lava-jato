@@ -1,7 +1,7 @@
 // Tudo que o lava-jato costuma mudar fica neste arquivo.
 import type { Porte, Servico } from "./types";
 
-export const NOME = "LavaCar";
+export const NOME = "BOX DETAIL";
 export const TABELA = "agenda_lavajato";
 export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 

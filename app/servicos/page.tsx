@@ -10,7 +10,7 @@ export default function Pagina() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="text-3xl font-bold sm:text-4xl">Serviços e preços</h1>
       <p className="mt-2 max-w-[60ch] text-lg">Os valores são uma previsão. Toque no preço do seu carro para agendar.</p>
-      <div className="mt-8 divide-y divide-[#C9DCEC] border-y border-[#C9DCEC]">
+      <div className="mt-8 divide-y divide-linha border-y border-linha">
         {SERVICOS.map((s) => (
           <section key={s.id} className="grid gap-4 py-6 md:grid-cols-[1fr_1.3fr] md:items-center">
             <div>

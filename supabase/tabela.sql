@@ -1,4 +1,4 @@
--- LavaCar: prepara a tabela agenda_lavajato.
+-- BOX DETAIL: prepara a tabela agenda_lavajato.
 -- Cole no Supabase em SQL Editor > New query > Run.
 -- Pode rodar mais de uma vez: não apaga nenhum agendamento.
 -- Funciona com a tabela vazia, já criada, ou criada pela importação do CSV.

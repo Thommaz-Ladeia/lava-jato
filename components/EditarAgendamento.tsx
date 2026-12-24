@@ -4,7 +4,7 @@ import { useState } from "react";
 import { atualizar, criar, excluir, mensagemDeErro } from "@/lib/agenda";
 import { HORARIOS, PORTES, SERVICOS } from "@/lib/config";
 import type { Agendamento, NovoAgendamento, Porte, Status } from "@/lib/types";
-import { formatarCelular, placaValida, precoPrevisto, soDigitos, STATUS } from "@/lib/utils";
+import { celularValido, formatarCelular, placaValida, precoPrevisto, soDigitos, STATUS } from "@/lib/utils";
 import Aviso from "./Aviso";
 import Dialogo from "./Dialogo";
 import { CampoPlaca } from "./Placa";
@@ -56,7 +56,8 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     const valor = Number(preco.includes(",") ? preco.replace(/\./g, "").replace(",", ".") : preco);
     const celular = soDigitos(f.celular);
     if (!f.nome.trim() || !f.modelo.trim()) return setErro("Preencha o nome e o modelo do carro.");
-    if (celular.length < 10) return setErro("Digite o celular com DDD.");
+    // Opcional. Um número antigo que não mudou não impede salvar.
+    if (celular && celular !== item?.celular && !celularValido(celular)) return setErro("Confira o celular com DDD ou deixe em branco.");
     if (!placaValida(f.placa)) return setErro("Confira a placa, por exemplo ABC1D23.");
     if (!f.data_prevista || !f.hora_prevista) return setErro("Escolha o dia e o horário.");
     if (!preco.trim() || !Number.isFinite(valor) || valor < 0) return setErro("Digite um preço válido, por exemplo 80,00.");
@@ -110,7 +111,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
           <input id="e-nome" value={f.nome} onChange={(e) => mudar({ nome: e.target.value })} className="campo" />
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="e-celular" className="rotulo">Celular</label>
+          <label htmlFor="e-celular" className="rotulo">Celular (opcional)</label>
           <input id="e-celular" type="tel" value={f.celular} onChange={(e) => mudar({ celular: formatarCelular(e.target.value) })} className="campo" />
         </div>
         <div className="col-span-2">
@@ -123,7 +124,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
       {item && (
         <div className="mt-3">
           {confirmarExclusao ? (
-            <div className="grid gap-3 rounded-lg bg-[#FBE0E2] p-4">
+            <div className="grid gap-3 rounded-lg bg-vermelho-claro p-4">
               <p>Excluir apaga o registro para sempre. Para manter o histórico, mude a situação para “Cancelado”.</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={ocupado} onClick={() => executar(() => excluir(item.id))} className="botao-perigo">Excluir para sempre</button>
@@ -131,7 +132,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmarExclusao(true)} className="min-h-[48px] w-full font-semibold text-perigo underline underline-offset-4">Excluir agendamento</button>
+            <button type="button" onClick={() => setConfirmarExclusao(true)} className="min-h-[48px] w-full font-semibold text-vermelho-escuro underline underline-offset-4">Excluir agendamento</button>
           )}
         </div>
       )}

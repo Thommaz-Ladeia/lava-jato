@@ -19,6 +19,9 @@ export function conferirSenha(senha: string) {
 
 export async function estaLogado() {
   const certa = process.env.ADMIN_PASSWORD;
+  // Lê o cookie antes de tudo para a página nunca ser gerada de forma estática.
   const valor = (await cookies()).get(COOKIE)?.value;
-  return !!certa && !!valor && iguais(valor, assinar(certa));
+  // TEMPORÁRIO: sem ADMIN_PASSWORD, o painel fica aberto para qualquer pessoa.
+  if (!certa) return true;
+  return !!valor && iguais(valor, assinar(certa));
 }

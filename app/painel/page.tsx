@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Painel", robots: { index: false } };
 
 export default async function Pagina() {
   if (!(await estaLogado())) return <Entrar />;
-  return <SoNoNavegador><Painel /></SoNoNavegador>;
+  return <SoNoNavegador><Painel comSenha={!!process.env.ADMIN_PASSWORD} /></SoNoNavegador>;
 }

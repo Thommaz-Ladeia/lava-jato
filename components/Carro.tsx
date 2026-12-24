@@ -34,22 +34,22 @@ export default function Carro({ porte, servico, className }: { porte: Porte; ser
   const bolhas = servico === "simples" ? 5 : servico === "completa" || servico === "higienizacao" ? 9 : 0;
   return (
     <svg viewBox="0 0 400 180" className={className} aria-hidden="true">
-      <ellipse cx="200" cy="169" rx="180" ry="7" fill="#083CA6" />
-      <path d={d.corpo} fill="#FFC61A" />
-      <path d="M40 122 H350" stroke="#E0A300" strokeWidth="3" />
+      <ellipse cx="200" cy="169" rx="180" ry="7" fill="#2E2E2E" />
+      <path d={d.corpo} fill="#D0111B" />
+      <path d="M40 122 H350" stroke="#A30D15" strokeWidth="3" />
       {d.vidros.map((v) => (
-        <path key={v} d={v} fill={servico === "higienizacao" ? "#FFFFFF" : "#DDEFFB"} />
+        <path key={v} d={v} fill={servico === "higienizacao" ? "#FFFFFF" : "#E6E6E6"} />
       ))}
-      <path d="M216 94 h18" stroke="#10254A" strokeWidth="4" strokeLinecap="round" />
+      <path d="M216 94 h18" stroke="#141414" strokeWidth="4" strokeLinecap="round" />
       {d.rodas.map((x) => (
         <g key={x}>
-          <circle cx={x} cy={168 - d.roda} r={d.roda} fill="#10254A" />
-          <circle cx={x} cy={168 - d.roda} r={d.roda * 0.5} fill="#DDEFFB" />
+          <circle cx={x} cy={168 - d.roda} r={d.roda} fill="#3D3D3D" />
+          <circle cx={x} cy={168 - d.roda} r={d.roda * 0.5} fill="#E6E6E6" />
         </g>
       ))}
       <g key={servico}>
         {ESPUMA.slice(0, bolhas).map(([x, y, r], i) => (
-          <circle key={i} className="bolha" style={{ animationDelay: `${i * 35}ms` }} cx={x} cy={y} r={r} fill="#fff" stroke="#BFE0F5" strokeWidth="2" />
+          <circle key={i} className="bolha" style={{ animationDelay: `${i * 35}ms` }} cx={x} cy={y} r={r} fill="#fff" stroke="#CFCFCF" strokeWidth="2" />
         ))}
         {servico === "polimento" &&
           BRILHO.map(([x, y, s], i) => (

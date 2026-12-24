@@ -2,6 +2,7 @@
 import { createClient, type PostgrestError } from "@supabase/supabase-js";
 import { TABELA } from "./config";
 import type { Agendamento, NovoAgendamento, Status } from "./types";
+import { limparPlaca, semAcento, soDigitos } from "./utils";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -52,11 +53,10 @@ export async function criar(novo: NovoAgendamento) {
   return normalizar(data);
 }
 
-export async function buscarDoCliente(celular: string, placa: string) {
+export async function buscarDoCliente(celular: string) {
   const { data, error } = await tabela()
     .select("*")
     .eq("celular", celular)
-    .eq("placa", placa)
     .order("data_prevista", { ascending: false })
     .order("hora_prevista", { ascending: false });
   if (error) throw traduzir(error);
@@ -85,6 +85,52 @@ export async function listarDia(dia: string) {
     .order("hora_prevista");
   if (error) throw traduzir(error);
   return data.map(normalizar);
+}
+
+// O Supabase devolve no máximo 1000 linhas por vez, então busca em páginas.
+export async function listarPeriodo(inicio: string, fim: string) {
+  const PAGINA = 1000;
+  const lista: Agendamento[] = [];
+  for (;;) {
+    const { data, error } = await tabela()
+      .select("*")
+      .gte("data_prevista", inicio)
+      .lte("data_prevista", fim)
+      .order("id")
+      .range(lista.length, lista.length + PAGINA - 1);
+    if (error) throw traduzir(error);
+    lista.push(...data.map(normalizar));
+    if (data.length < PAGINA) return lista;
+  }
+}
+
+// Procura por parte do nome, do celular ou da placa, em qualquer data. Mais recentes primeiro.
+export async function procurar(termo: string) {
+  const nome = semAcento(termo).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const numero = soDigitos(termo);
+  const placa = limparPlaca(termo);
+  const filtros: string[] = [];
+  // O banco diferencia "João" de "Joao": letras que podem ter acento viram curinga e o nome é conferido abaixo.
+  if (nome) filtros.push(`nome.ilike."%${nome.replace(/[aeioucn ]/g, "_")}%"`);
+  if (numero.length >= 3) filtros.push(`celular.like."%${numero}%"`);
+  if (placa) filtros.push(`placa.ilike."%${placa}%"`);
+  if (!filtros.length) return [];
+  const { data, error } = await tabela()
+    .select("*")
+    .or(filtros.join(","))
+    .order("data_prevista", { ascending: false })
+    .order("hora_prevista", { ascending: false })
+    .limit(1000);
+  if (error) throw traduzir(error);
+  return data
+    .map(normalizar)
+    .filter(
+      (a) =>
+        (nome && semAcento(a.nome).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").includes(nome)) ||
+        (numero.length >= 3 && a.celular.includes(numero)) ||
+        (placa && a.placa.includes(placa)),
+    )
+    .slice(0, 50);
 }
 
 // Dias, de hoje em diante, com pedidos que o lava-jato ainda não confirmou.

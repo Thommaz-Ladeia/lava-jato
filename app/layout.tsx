@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   description: "Escolha o serviço, o dia e o horário previsto para lavar seu carro.",
 };
 
-export const viewport: Viewport = { themeColor: "#0B4FD8" };
+export const viewport: Viewport = { themeColor: "#141414", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${barlow.variable} ${condensada.variable}`}>
-      <body className="flex min-h-dvh flex-col font-sans">
+    <html lang="pt-BR" className={`scroll-pb-[calc(var(--barra)+212px)] sm:scroll-pb-0 ${barlow.variable} ${condensada.variable}`}>
+      <body className="flex min-h-dvh flex-col pb-[calc(var(--barra)+68px)] font-sans sm:pb-0">
         <Topo />
         <main className="flex-1">{children}</main>
         <footer className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-3 px-4 py-6 text-sm text-nevoa sm:px-6">
