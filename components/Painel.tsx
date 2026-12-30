@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
+import { CalendarDays, ChartColumn, House, LogOut, Pencil, Plus, Search, Tag } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sair } from "@/lib/acesso";
 import { atualizar, diasPendentes, listarDia, mensagemDeErro, procurar } from "@/lib/agenda";
 import type { Agendamento, Status } from "@/lib/types";
-import { dataCurta, dataLonga, dataNumerica, linkWhatsApp, mensagemCliente, reais, somarDias, STATUS, totais } from "@/lib/utils";
+import { dataCurta, dataLonga, dataNumerica, linkWhatsApp, mensagemCliente, reais, STATUS, totais } from "@/lib/utils";
 import { useHoje } from "@/lib/useHoje";
 import Aviso from "./Aviso";
 import Carregando from "./Carregando";
@@ -13,11 +14,12 @@ import Cartao from "./Cartao";
 import EditarAgendamento from "./EditarAgendamento";
 import IconeWhatsApp from "./IconeWhatsApp";
 import Resumo from "./Resumo";
+import SemanaDias from "./SemanaDias";
 import TabelaPrecos from "./TabelaPrecos";
 
-// `avisar` abre o WhatsApp do cliente com a mensagem da nova situação.
+// `avisar` abre o WhatsApp do cliente. Só no fim, quando o veículo fica pronto.
 const PROXIMO: Partial<Record<Status, { status: Status; botao: string; avisar?: boolean }>> = {
-  agendado: { status: "confirmado", botao: "Confirmar", avisar: true },
+  agendado: { status: "confirmado", botao: "Confirmar" },
   confirmado: { status: "lavando", botao: "Começar lavagem" },
   lavando: { status: "pronto", botao: "Finalizar", avisar: true },
   pronto: { status: "entregue", botao: "Entregar e receber" },
@@ -26,7 +28,7 @@ const PROXIMO: Partial<Record<Status, { status: Status; botao: string; avisar?: 
 type Filtro = "todos" | "abertos" | "entregue" | "cancelado";
 const FILTROS: { id: Filtro; nome: string }[] = [
   { id: "todos", nome: "Todos" },
-  { id: "abertos", nome: "Em aberto" },
+  { id: "abertos", nome: "A fazer" },
   { id: "entregue", nome: "Entregues" },
   { id: "cancelado", nome: "Cancelados" },
 ];
@@ -35,11 +37,14 @@ const FILTROS: { id: Filtro; nome: string }[] = [
 const TEMPO_DESFAZER = 10;
 
 type Aba = "agenda" | "resumo" | "precos";
-const ABAS: { id: Aba; nome: string }[] = [
-  { id: "agenda", nome: "Agenda" },
-  { id: "resumo", nome: "Resumo" },
-  { id: "precos", nome: "Preços" },
+const ABAS = [
+  { id: "agenda" as const, nome: "Agenda", Icone: CalendarDays },
+  { id: "resumo" as const, nome: "Resumo", Icone: ChartColumn },
+  { id: "precos" as const, nome: "Preços", Icone: Tag },
 ];
+
+const passaNoFiltro = (a: Agendamento, f: Filtro) =>
+  f === "todos" || (f === "abertos" ? !["entregue", "cancelado"].includes(a.status) : a.status === f);
 
 export default function Painel() {
   const [aba, setAba] = useState<Aba>("agenda");
@@ -166,98 +171,124 @@ export default function Painel() {
   const carregando = buscando ? achados?.termo !== termo : agenda?.dia !== dia;
   const lista = agenda?.dia === dia ? agenda.lista : [];
   const total = totais(lista);
-  const doDia = lista.filter((a) =>
-    filtro === "todos" ? true : filtro === "abertos" ? !["entregue", "cancelado"].includes(a.status) : a.status === filtro,
-  );
+  const doDia = lista.filter((a) => passaNoFiltro(a, filtro));
   const visiveis = !buscando ? doDia : achados?.termo === termo ? achados.lista : [];
   const diasComPedido = Object.entries(pendentes);
 
+  function trocarAba(nova: Aba) {
+    setAba(nova);
+    window.scrollTo(0, 0);
+  }
+
+  const botaoDaBarra = "flex flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold transition-colors active:bg-tinta/10";
+  const barra = ({ id, nome, Icone }: (typeof ABAS)[number]) => (
+    <button key={id} type="button" aria-current={aba === id ? "page" : undefined} onClick={() => trocarAba(id)} className={`${botaoDaBarra} aria-[current=page]:bg-tinta aria-[current=page]:text-white`}>
+      <Icone aria-hidden="true" className="h-5 w-5" />
+      {nome}
+    </button>
+  );
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Painel</h1>
+    <div data-painel className="mx-auto max-w-5xl px-4 pb-6 pt-4 sm:px-6 sm:py-10">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">{ABAS.find((x) => x.id === aba)!.nome}</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => setEditando("novo")} className="botao-principal"><Plus className="h-5 w-5" /> Encaixar carro</button>
-          <button type="button" onClick={sair} className="min-h-[48px] px-3 font-semibold underline underline-offset-4">Sair</button>
+          <button type="button" onClick={() => setEditando("novo")} className="botao-principal !hidden sm:!inline-flex"><Plus className="h-5 w-5" /> Encaixar veículo</button>
+          <button type="button" onClick={sair} className="-mr-2 inline-flex min-h-[44px] items-center gap-1.5 px-2 font-semibold text-nevoa hover:text-tinta"><LogOut aria-hidden="true" className="h-5 w-5" /> Sair</button>
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Seções do painel">
-        {ABAS.map((x) => (
-          <button key={x.id} aria-pressed={aba === x.id} onClick={() => setAba(x.id)} className="opcao min-h-[48px] px-5 font-semibold">{x.nome}</button>
-        ))}
+      <div className="segmentos mt-4 !hidden max-w-md sm:!flex" role="group" aria-label="Seções do painel">
+        {ABAS.map((x) => <button key={x.id} type="button" aria-pressed={aba === x.id} onClick={() => trocarAba(x.id)}>{x.nome}</button>)}
       </div>
 
-      {diasComPedido.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg bg-tinta px-4 py-3 text-white">
-          <p className="mr-1 font-semibold">Pedidos para confirmar:</p>
-          {diasComPedido.map(([d, n]) => (
-            <button key={d} onClick={() => { setDia(d); setFiltro("todos"); setBusca(""); setAba("agenda"); }} className="min-h-[40px] rounded-md bg-white px-3 font-semibold text-tinta hover:bg-cinza-escuro focus-visible:outline-white">
-              {dataCurta(d)} ({n})
-            </button>
-          ))}
-        </div>
-      )}
+      {/* No celular, o painel tem a própria barra. Incluir um veículo fica no centro, ao alcance do polegar. */}
+      <nav aria-label="Painel" className="vidro fixed inset-x-3 bottom-[var(--barra)] z-20 mx-auto grid h-16 max-w-md grid-cols-5 gap-1 rounded-full p-1.5 sm:hidden">
+        {barra(ABAS[0])}
+        {barra(ABAS[1])}
+        <button type="button" onClick={() => setEditando("novo")} className="flex flex-col items-center justify-center gap-0.5 rounded-full bg-vermelho text-xs font-semibold text-white active:bg-vermelho-escuro">
+          <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={3} />
+          Encaixar
+        </button>
+        {barra(ABAS[2])}
+        <Link href="/" className={botaoDaBarra}><House aria-hidden="true" className="h-5 w-5" />Site</Link>
+      </nav>
 
-      {aba === "agenda" && (
-        <div className="relative mt-5">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-nevoa" />
-          <input type="search" aria-label="Buscar por nome, celular ou placa" placeholder="Buscar por nome, celular ou placa" value={busca} onChange={(e) => setBusca(e.target.value)} className="campo !pl-11" />
-        </div>
-      )}
-
-      {(aba === "resumo" || (aba === "agenda" && !buscando)) && <div className="mt-5 flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <button onClick={() => setDia(somarDias(dia, -1))} aria-label="Dia anterior" className="botao-neutro !px-2.5"><ChevronLeft className="h-5 w-5" /></button>
-        <input type="date" aria-label="Dia da agenda" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} className="campo !w-auto" />
-        <button onClick={() => setDia(somarDias(dia, 1))} aria-label="Próximo dia" className="botao-neutro !px-2.5"><ChevronRight className="h-5 w-5" /></button>
-        <button aria-pressed={dia === hoje} onClick={() => setDia(hoje)} className="botao-neutro aria-pressed:bg-vermelho aria-pressed:text-white">{dia === hoje ? "Hoje" : "Ir para hoje"}</button>
-      </div>}
-
-      {aba === "resumo" && <Resumo dia={dia} versao={versao} aoTentar={recarregar} />}
+      {aba === "resumo" && <Resumo versao={versao} aoTentar={recarregar} aoAbrir={setEditando} aoReceber={(a) => avancar(a, "entregue")} salvando={salvando} />}
       {aba === "precos" && <TabelaPrecos />}
 
       {aba === "agenda" && <>
+      <div className="relative mt-3">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-nevoa" />
+        <input type="search" aria-label="Buscar por nome, celular ou placa" placeholder="Buscar nome, celular ou placa" value={busca} onChange={(e) => setBusca(e.target.value)} className="campo !pl-11" />
+      </div>
+
       {buscando ? (
-        <h2 className="mt-6 text-xl font-bold">Resultados para “{termo}”</h2>
+        <h2 className="mt-5 text-xl font-bold">Resultados para “{termo}”</h2>
       ) : <>
 
-      <h2 className="mt-6 text-xl font-bold first-letter:uppercase">{dia === hoje && "Hoje, "}{dataLonga(dia)}</h2>
-      {!carregando && <p className="mt-1">
-        {total.carros === 1 ? "1 carro" : `${total.carros} carros`}, {reais(total.previsto)} previstos e {reais(total.recebido)} recebidos.
-      </p>}
+      {diasComPedido.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-tinta px-4 pb-2.5 pt-3 text-white">
+          <p className="font-semibold">Pedidos para confirmar</p>
+          <div className="rolagem mt-1">
+            {diasComPedido.map(([d, n]) => (
+              <button key={d} type="button" onClick={() => { setDia(d); setFiltro("todos"); }} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full bg-white px-4 font-semibold text-tinta hover:bg-cinza-escuro focus-visible:outline-white">
+                {d === hoje ? "Hoje" : dataCurta(d)} ({n})
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-      <div className="mt-4 flex gap-1.5 sm:gap-2" role="group" aria-label="Filtrar">
-        {FILTROS.map((f) => (
-          <button key={f.id} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)} className="opcao min-h-[44px] flex-auto whitespace-nowrap px-1 !text-center text-sm font-medium sm:flex-none sm:px-3.5 sm:text-base">{f.nome}</button>
-        ))}
-      </div>
+      <SemanaDias dia={dia} hoje={hoje} pendentes={pendentes} aoMudar={setDia} />
+
+      <h2 className="mt-5 text-xl font-bold first-letter:uppercase">{dia === hoje && "Hoje, "}{dataLonga(dia)}</h2>
+      {!carregando && total.carros > 0 && (
+        <>
+          <p className="mt-0.5 tabular-nums"><b>{reais(total.recebido)}</b> recebidos de {reais(total.previsto)}</p>
+          <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-cinza-escuro">
+            <div className="h-full rounded-full bg-pago" style={{ width: `${total.previsto ? (total.recebido / total.previsto) * 100 : 0}%` }} />
+          </div>
+        </>
+      )}
+
+      {lista.length > 0 && (
+        <div className="rolagem mt-3" role="group" aria-label="Filtrar">
+          {FILTROS.map((f) => {
+            const n = lista.filter((a) => passaNoFiltro(a, f.id)).length;
+            return (n > 0 || filtro === f.id) && <button key={f.id} type="button" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)} className="ficha">{f.nome} <span className="tabular-nums opacity-70">{n}</span></button>;
+          })}
+        </div>
+      )}
+      </>}
       </>}
 
       {erro && <div className="mt-5"><Aviso aoTentar={tentar}>{erro}</Aviso></div>}
       {avisoManual && (
-        <div role="alert" className="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-cinza px-4 py-3">
+        <div role="alert" className="bloco mt-5 flex flex-wrap items-center gap-3">
           <p>A situação foi salva, mas o navegador bloqueou a abertura do WhatsApp.</p>
           <a href={linkWhatsApp(avisoManual.celular, mensagemCliente(avisoManual))} target="_blank" rel="noopener noreferrer" onClick={() => setAvisoManual(null)} className="botao-principal"><IconeWhatsApp /> Avisar {avisoManual.nome}</a>
         </div>
       )}
+      {aba === "agenda" && <>
       {carregando && !erro && <Carregando>{buscando ? "Buscando…" : "Carregando agenda…"}</Carregando>}
       {!carregando && visiveis.length === 0 && (
-        <p className="mt-8 text-lg">{buscando ? "Nenhum agendamento encontrado." : lista.length ? "Nenhum carro neste filtro." : "Nenhum carro neste dia. Use “Encaixar carro” para incluir um."}</p>
+        <p className="bloco mt-4">{buscando ? "Nenhum agendamento encontrado." : lista.length ? "Nenhum veículo neste filtro." : "Dia livre. Toque em “Encaixar” para incluir um veículo."}</p>
       )}
 
-      <ul className="mt-4 grid gap-2.5">
+      <ul className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
         {visiveis.map((a) => {
           const proximo = PROXIMO[a.status];
-          // No celular, com três botões, "Editar" e "Avisar" mostram só o ícone para caber em uma linha.
-          const rotulo = proximo ? "hidden sm:inline" : "";
-          const secundario = `botao-neutro !min-h-[44px] !px-3 ${proximo ? "" : "flex-1 sm:flex-none"}`;
+          // Com três botões, "Editar" e "WhatsApp" mostram só o ícone para caber em uma linha.
+          const rotulo = proximo ? "sr-only" : "";
+          const secundario = `botao-neutro !px-3.5 ${proximo ? "" : "flex-1"}`;
           return (
             <Cartao key={a.id} a={a} quando={buscando ? dataNumerica(a.data_prevista) : undefined}>
               {proximo && (
-                <button disabled={salvando === a.id} onClick={() => avancar(a, proximo.status, proximo.avisar && !!a.celular)} className="botao-principal !min-h-[44px] flex-1 !px-3 sm:flex-none sm:!px-4">{proximo.avisar && a.celular && <IconeWhatsApp />}{proximo.botao}{proximo.avisar && a.celular && " e avisar"}</button>
+                <button disabled={salvando === a.id} onClick={() => avancar(a, proximo.status, proximo.avisar && !!a.celular)} className="botao-principal flex-1 !px-3">{proximo.avisar && a.celular && <IconeWhatsApp />}{proximo.botao}{proximo.avisar && a.celular && " e avisar"}</button>
               )}
               <button onClick={() => setEditando(a)} className={secundario} aria-label={`Editar ${a.modelo}${a.placa && `, placa ${a.placa}`}`}><Pencil className="h-4 w-4" /> <span className={rotulo}>Editar</span></button>
-              {a.celular && <a href={linkWhatsApp(a.celular, mensagemCliente(a))} target="_blank" rel="noopener noreferrer" className={secundario} aria-label={`Avisar ${a.nome} no WhatsApp`}><IconeWhatsApp /> <span className={rotulo}>Avisar</span></a>}
+              {a.celular && <a href={linkWhatsApp(a.celular, mensagemCliente(a))} target="_blank" rel="noopener noreferrer" className={secundario} aria-label={`Abrir WhatsApp de ${a.nome}`}><IconeWhatsApp /> <span className={rotulo}>WhatsApp</span></a>}
             </Cartao>
           );
         })}
@@ -265,7 +296,7 @@ export default function Painel() {
       </>}
 
       {desfazer && (
-        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--barra)+76px)] z-10 sm:bottom-4 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg bg-tinta px-4 py-2 text-white shadow-lg">
+        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--barra)+76px)] z-10 sm:bottom-4 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-1.5 text-white shadow-lg">
           <p>{desfazer.item.modelo}: {STATUS[desfazer.item.status].nome.toLowerCase()}</p>
           <button type="button" onClick={voltarSituacao} className="min-h-[48px] shrink-0 px-2 font-bold underline underline-offset-4 focus-visible:outline-white">Desfazer</button>
         </div>
@@ -278,7 +309,8 @@ export default function Painel() {
           aoFechar={() => setEditando(null)}
           aoSalvar={(novoDia) => {
             setEditando(null);
-            if (novoDia) {
+            // Quem editou pelo resumo continua nele, com os mesmos filtros.
+            if (novoDia && aba !== "resumo") {
               setDia(novoDia);
               setAba("agenda");
             }

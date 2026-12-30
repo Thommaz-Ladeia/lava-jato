@@ -89,13 +89,13 @@ export default function MeusAgendamentos() {
   return (
     <>
       <p className="mt-2 text-lg">Use o celular que você informou ao agendar.</p>
-      <form onSubmit={buscar} noValidate className="mt-6 grid gap-4 rounded-2xl bg-cinza p-5 sm:grid-cols-2 sm:items-end">
+      <form onSubmit={buscar} noValidate className="bloco mt-5 grid gap-4 sm:grid-cols-2 sm:items-end">
         <div>
           <label htmlFor="busca-celular" className="rotulo">Celular</label>
           <input id="busca-celular" type="tel" inputMode="numeric" placeholder="(77) 99999-9999" value={celular} onChange={(e) => setCelular(formatarCelular(e.target.value))} className="campo" />
         </div>
         <div className="flex flex-wrap gap-3 sm:col-span-2">
-          <button disabled={buscando} className="botao-principal">{buscando ? "Buscando…" : "Buscar horários"}</button>
+          <button disabled={buscando} className="botao-principal flex-1 sm:flex-none">{buscando ? "Buscando…" : "Buscar horários"}</button>
           {celular && <button type="button" disabled={buscando} onClick={trocar} className="min-h-[48px] px-2 font-semibold underline underline-offset-4">Usar outros dados</button>}
         </div>
       </form>
@@ -112,12 +112,12 @@ export default function MeusAgendamentos() {
       <ul className="mt-6 grid gap-2.5">
         {lista?.map((a) => (
           <Cartao key={a.id} a={a} quando={dataLonga(a.data_prevista)}>
-            {PODE_MUDAR.includes(a.status) && (
+            {PODE_MUDAR.includes(a.status) ? (
               <>
                 <button onClick={() => abrir("remarcar", a)} className="botao-neutro !min-h-[44px] flex-1 !px-3 sm:flex-none">Remarcar</button>
                 <button onClick={() => abrir("cancelar", a)} className="botao !min-h-[44px] flex-1 !px-3 text-vermelho-escuro hover:bg-vermelho-claro sm:flex-none">Cancelar</button>
               </>
-            )}
+            ) : null}
           </Cartao>
         ))}
       </ul>

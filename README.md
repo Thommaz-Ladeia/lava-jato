@@ -1,13 +1,14 @@
 # BOX DETAIL
 
-App de agendamento de lavagem de carro, feito com Next.js e Supabase.
+App de agendamento de lavagem de carros e motos, feito com Next.js e Supabase.
 
-- **Agendar:** porte do carro, serviço, dia, horário previsto e dados do cliente.
-- **Serviços:** preços previstos por porte.
+- **Agendar:** tipo de veículo (moto, hatch, sedan ou SUV), serviço, dia, horário previsto e dados do cliente.
+- **Serviços:** preços previstos por tipo de veículo.
 - **Meus horários:** o cliente consulta pelo celular, remarca ou cancela.
-- **Painel** (`/painel`): o lava-jato confirma pedidos, ajusta horário e preço, encaixa carros e avisa o cliente no WhatsApp. Tem busca por nome, celular ou placa, e mostra o resumo do dia, da semana e do mês e a tabela de preços.
+- **Painel** (`/painel`): o lava-jato confirma pedidos, ajusta horário e preço, encaixa veículos e avisa o cliente no WhatsApp quando fica pronto. Tem busca por nome, celular ou placa e a tabela de preços.
+- **Resumo** (no painel): recebido e a receber por dia, semana, mês ou período, com gráficos, filtros e lista. "Recebido" é o que está como "Entregue".
 
-O horário e o preço são previsões. Mais de um carro pode pedir o mesmo horário, e o lava-jato ajusta no painel.
+O horário e o preço são previsões. Mais de um veículo pode pedir o mesmo horário, e o lava-jato ajusta no painel.
 
 ## 1. Preparar o Supabase
 

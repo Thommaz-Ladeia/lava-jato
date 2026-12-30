@@ -1,4 +1,4 @@
-export type Porte = "hatch" | "sedan" | "suv";
+export type Porte = "moto" | "hatch" | "sedan" | "suv";
 
 export type Status =
   | "agendado"
@@ -13,7 +13,10 @@ export interface Servico {
   nome: string;
   descricao: string;
   duracao: string;
-  precos: Record<Porte, number>;
+  /** Sem preço para um porte, o serviço não é oferecido para ele. */
+  precos: Partial<Record<Porte, number>>;
+  /** Texto próprio para motos, quando muda. */
+  moto?: { descricao: string; duracao: string };
 }
 
 // Mesmas colunas da tabela agenda_lavajato no Supabase.

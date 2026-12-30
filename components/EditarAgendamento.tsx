@@ -2,14 +2,18 @@
 
 import { useState } from "react";
 import { atualizar, criar, excluir, mensagemDeErro } from "@/lib/agenda";
-import { HORARIOS, PORTES, SERVICOS } from "@/lib/config";
+import { HORARIOS, SERVICOS } from "@/lib/config";
 import type { Agendamento, NovoAgendamento, Porte, Status } from "@/lib/types";
-import { celularValido, formatarCelular, placaValida, precoPrevisto, soDigitos, STATUS } from "@/lib/utils";
+import { celularValido, formatarCelular, hojeISO, placaValida, precoPrevisto, servicosDoPorte, soDigitos, STATUS } from "@/lib/utils";
 import Aviso from "./Aviso";
 import Dialogo from "./Dialogo";
+import EscolherPorte from "./EscolherPorte";
 import { CampoPlaca } from "./Placa";
 
 type Props = { item: Agendamento | null; dia: string; aoFechar: () => void; aoSalvar: (dia?: string) => void };
+
+// Quem é encaixado hoje costuma já estar na porta: começa na hora de agora.
+const horaInicial = (dia: string) => (dia === hojeISO() ? new Date().toTimeString().slice(0, 5) : HORARIOS[0]);
 
 /** O lava-jato define aqui o horário e o preço finais, sem restrição de grade. */
 export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Props) {
@@ -21,8 +25,8 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     }
     return {
       nome: "", celular: "", placa: "", modelo: "", porte: "hatch",
-      servico: SERVICOS[0].nome, data_prevista: dia, hora_prevista: HORARIOS[0],
-      preco: SERVICOS[0].precos.hatch, status: "confirmado", obs: "",
+      servico: SERVICOS[0].nome, data_prevista: dia, hora_prevista: horaInicial(dia),
+      preco: precoPrevisto(SERVICOS[0].nome, "hatch"), status: "confirmado", obs: "",
     };
   });
   const [preco, setPreco] = useState(() => f.preco.toFixed(2).replace(".", ","));
@@ -32,7 +36,10 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
 
   const mudar = (campos: Partial<NovoAgendamento>) => setF((a) => ({ ...a, ...campos }));
 
-  function mudarServico(servico: string, porte: Porte) {
+  function mudarServico(nome: string, porte: Porte) {
+    // Um serviço que não existe para o novo tipo dá lugar ao primeiro da lista dele.
+    const conhecido = SERVICOS.some((s) => s.nome === nome);
+    const servico = conhecido && !servicosDoPorte(porte).some((s) => s.nome === nome) ? servicosDoPorte(porte)[0].nome : nome;
     mudar({ servico, porte });
     const p = precoPrevisto(servico, porte);
     if (p) setPreco(p.toFixed(2).replace(".", ","));
@@ -55,7 +62,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     // "1.250,00" vira 1250.00; "80.50" continua 80.50
     const valor = Number(preco.includes(",") ? preco.replace(/\./g, "").replace(",", ".") : preco);
     const celular = soDigitos(f.celular);
-    if (!f.nome.trim() || !f.modelo.trim()) return setErro("Preencha o nome e o modelo do carro.");
+    if (!f.nome.trim() || !f.modelo.trim()) return setErro("Preencha o nome e o modelo do veículo.");
     // Opcional. Um número antigo que não mudou não impede salvar.
     if (celular && celular !== item?.celular && !celularValido(celular)) return setErro("Confira o celular com DDD ou deixe em branco.");
     if (!placaValida(f.placa)) return setErro("Confira a placa, por exemplo ABC1D23.");
@@ -65,37 +72,33 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     executar(() => (item ? atualizar(item.id, campos, [item.status]) : criar(campos)), f.data_prevista);
   }
 
-  const servicoAntigo = !SERVICOS.some((s) => s.nome === f.servico);
+  const servicos = servicosDoPorte(f.porte);
+  const servicoAntigo = !servicos.some((s) => s.nome === f.servico);
 
   return (
-    <Dialogo titulo={item ? "Editar agendamento" : "Encaixar carro"} aoFechar={aoFechar}>
+    <Dialogo titulo={item ? "Editar agendamento" : "Encaixar veículo"} aoFechar={aoFechar}>
       <form onSubmit={salvar} noValidate className="grid grid-cols-2 gap-4">
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="e-data" className="rotulo">Dia previsto</label>
+        <div className="col-span-2"><EscolherPorte valor={f.porte} aoMudar={(p) => mudarServico(f.servico, p)} /></div>
+        <div>
+          <label htmlFor="e-data" className="rotulo">Dia</label>
           <input id="e-data" type="date" value={f.data_prevista} onChange={(e) => mudar({ data_prevista: e.target.value })} className="campo" />
         </div>
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="e-hora" className="rotulo">Horário previsto</label>
+        <div>
+          <label htmlFor="e-hora" className="rotulo">Horário</label>
           <input id="e-hora" type="time" value={f.hora_prevista} onChange={(e) => mudar({ hora_prevista: e.target.value })} className="campo" />
         </div>
         <div className="col-span-2">
           <label htmlFor="e-servico" className="rotulo">Serviço</label>
           <select id="e-servico" value={f.servico} onChange={(e) => mudarServico(e.target.value, f.porte)} className="campo">
             {servicoAntigo && <option>{f.servico}</option>}
-            {SERVICOS.map((s) => <option key={s.id}>{s.nome}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="e-porte" className="rotulo">Porte</label>
-          <select id="e-porte" value={f.porte} onChange={(e) => mudarServico(f.servico, e.target.value as Porte)} className="campo">
-            {PORTES.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {servicos.map((s) => <option key={s.id}>{s.nome}</option>)}
           </select>
         </div>
         <div>
           <label htmlFor="e-preco" className="rotulo">Preço (R$)</label>
           <input id="e-preco" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} className="campo" />
         </div>
-        <div className="col-span-2">
+        <div>
           <label htmlFor="e-status" className="rotulo">Situação</label>
           <select id="e-status" value={f.status} onChange={(e) => mudar({ status: e.target.value as Status })} className="campo">
             {Object.entries(STATUS).map(([id, s]) => <option key={id} value={id}>{s.nome}</option>)}
@@ -103,7 +106,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
         </div>
         <div className="col-span-2 sm:col-span-1"><CampoPlaca id="e-placa" valor={f.placa} aoMudar={(placa) => mudar({ placa })} /></div>
         <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="e-modelo" className="rotulo">Modelo do carro</label>
+          <label htmlFor="e-modelo" className="rotulo">{f.porte === "moto" ? "Modelo da moto" : "Modelo do carro"}</label>
           <input id="e-modelo" value={f.modelo} onChange={(e) => mudar({ modelo: e.target.value })} className="campo" />
         </div>
         <div className="col-span-2 sm:col-span-1">
@@ -119,7 +122,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
           <input id="e-obs" value={f.obs} onChange={(e) => mudar({ obs: e.target.value })} className="campo" />
         </div>
         {erro && <div className="col-span-2"><Aviso>{erro}</Aviso></div>}
-        <button disabled={ocupado} className="botao-principal col-span-2">{item ? "Salvar alterações" : "Encaixar carro"}</button>
+        <button disabled={ocupado} className="botao-principal col-span-2 !min-h-[54px]">{item ? "Salvar alterações" : "Encaixar veículo"}</button>
       </form>
       {item && (
         <div className="mt-3">

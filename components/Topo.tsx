@@ -41,8 +41,8 @@ export default function Topo() {
       </header>
 
       {/* Mesma ideia embaixo: mantém branca a área da barrinha, e não preta como o fundo da página. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-1 bg-white sm:hidden" />
-      <nav aria-label="Principal" className="vidro fixed inset-x-3 bottom-[var(--barra)] z-20 mx-auto grid h-16 max-w-md grid-cols-4 gap-1 rounded-full p-1.5 sm:hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-1 bg-fundo sm:hidden" />
+      <nav aria-label="Principal" className="barra-cliente vidro fixed inset-x-3 bottom-[var(--barra)] z-20 mx-auto grid h-16 max-w-md grid-cols-4 gap-1 rounded-full p-1.5 sm:hidden">
         {LINKS.map(({ href, curto, Icone }) => (
           <Link
             key={href}

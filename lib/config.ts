@@ -5,10 +5,11 @@ export const NOME = "BOX DETAIL";
 export const TABELA = "agenda_lavajato";
 export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
 
-export const PORTES: { id: Porte; nome: string; exemplo: string }[] = [
-  { id: "hatch", nome: "Hatch", exemplo: "Onix, HB20, Gol" },
-  { id: "sedan", nome: "Sedan", exemplo: "Corolla, Virtus, Cronos" },
-  { id: "suv", nome: "SUV ou picape", exemplo: "Compass, Creta, Toro" },
+export const PORTES: { id: Porte; nome: string; curto: string; exemplo: string }[] = [
+  { id: "moto", nome: "Moto", curto: "Moto", exemplo: "CG, Biz, Fazer" },
+  { id: "hatch", nome: "Hatch", curto: "Hatch", exemplo: "Onix, HB20, Gol" },
+  { id: "sedan", nome: "Sedan", curto: "Sedan", exemplo: "Corolla, Virtus, Cronos" },
+  { id: "suv", nome: "SUV ou picape", curto: "SUV", exemplo: "Compass, Creta, Toro" },
 ];
 
 // PREÇOS DE EXEMPLO: troque pelos valores reais.
@@ -18,14 +19,16 @@ export const SERVICOS: Servico[] = [
     nome: "Lavagem simples",
     descricao: "Lavagem por fora, rodas e pneus.",
     duracao: "cerca de 40 min",
-    precos: { hatch: 40, sedan: 50, suv: 60 },
+    precos: { moto: 25, hatch: 40, sedan: 50, suv: 60 },
+    moto: { descricao: "Lavagem geral, rodas e pneus.", duracao: "cerca de 30 min" },
   },
   {
     id: "completa",
     nome: "Lavagem completa",
     descricao: "Por fora e por dentro, com aspiração, painel e vidros.",
     duracao: "cerca de 1h30",
-    precos: { hatch: 70, sedan: 80, suv: 100 },
+    precos: { moto: 40, hatch: 70, sedan: 80, suv: 100 },
+    moto: { descricao: "Lavagem detalhada, motor, corrente e acabamento.", duracao: "cerca de 1h" },
   },
   {
     id: "higienizacao",
@@ -39,7 +42,8 @@ export const SERVICOS: Servico[] = [
     nome: "Polimento",
     descricao: "Remove riscos leves e devolve o brilho da pintura.",
     duracao: "cerca de 5h",
-    precos: { hatch: 300, sedan: 350, suv: 420 },
+    precos: { moto: 150, hatch: 300, sedan: 350, suv: 420 },
+    moto: { descricao: "Remove riscos leves do tanque e das carenagens.", duracao: "cerca de 2h" },
   },
 ];
 

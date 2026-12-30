@@ -38,7 +38,7 @@ export default function EscolherHorario({ data, hora, aoMudar }: Props) {
         <legend className="rotulo">Dia</legend>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {dias.map((iso) => (
-            <button key={iso} type="button" aria-pressed={data === iso} onClick={() => aoMudar(iso, "")} className="opcao px-1 py-2.5 text-center">
+            <button key={iso} type="button" aria-pressed={data === iso} onClick={() => aoMudar(iso, "")} className="opcao px-1 py-2.5 !text-center">
               <span className="block text-sm capitalize">{nomeDoDia(iso)}</span>
               <span className="block text-lg font-bold">{dataCurta(iso)}</span>
             </button>
@@ -58,10 +58,10 @@ export default function EscolherHorario({ data, hora, aoMudar }: Props) {
               {horarios.map((h) => {
                 const carros = movimento?.dia === data ? (movimento.total[h] ?? 0) : 0;
                 return (
-                  <button key={h} type="button" aria-pressed={hora === h} onClick={() => aoMudar(data, h)} className="opcao min-h-[60px] px-1 text-center">
+                  <button key={h} type="button" aria-pressed={hora === h} onClick={() => aoMudar(data, h)} className="opcao min-h-[60px] px-1 !text-center">
                     <span className="block text-lg font-bold">{h}</span>
                     {carros > 0 && (
-                      <span className="block text-xs text-nevoa">{carros === 1 ? "1 carro" : `${carros} carros`}</span>
+                      <span className="block text-xs text-nevoa">{carros === 1 ? "1 agendado" : `${carros} agendados`}</span>
                     )}
                   </button>
                 );

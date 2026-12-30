@@ -26,12 +26,12 @@
 }
 
 @layer components {
-  .botao { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .botao { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
   .botao-principal { @apply botao bg-vermelho text-white hover:bg-vermelho-escuro; }
   .botao-neutro { @apply botao bg-cinza text-tinta hover:bg-cinza-escuro; }
   .botao-perigo { @apply botao bg-tinta text-white hover:bg-black; }
   .rotulo { @apply mb-1.5 block text-sm font-semibold; }
-  .campo { @apply block min-h-[48px] w-full rounded-lg border border-[#8A8A8A] bg-white px-3.5 py-[11px] text-base leading-6 text-tinta placeholder:text-[#707070]; }
+  .campo { @apply block min-h-[48px] w-full rounded-xl border border-[#8A8A8A] bg-white px-3.5 py-[11px] text-base leading-6 text-tinta placeholder:text-[#707070]; }
   input[type="date"].campo, input[type="time"].campo { height: 48px; padding-top: 9px; padding-bottom: 9px; }
   /* Listas com a mesma altura dos outros campos também no Safari, que ignora a altura do estilo nativo. */
   select.campo {
@@ -40,7 +40,15 @@
     padding-right: 2.5rem;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.875rem center / 1.125rem;
   }
-  .opcao { @apply rounded-lg border-2 border-linha bg-white text-left transition-colors hover:border-vermelho aria-pressed:border-vermelho aria-pressed:bg-cinza; }
+  .opcao { @apply rounded-2xl border-2 border-transparent bg-white text-left ring-1 ring-linha transition active:scale-[0.98] hover:ring-tinta aria-pressed:border-vermelho aria-pressed:ring-transparent; }
+  /* Filtro curto, em uma linha que rola para o lado no celular. */
+  .ficha { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 font-semibold ring-1 ring-inset ring-linha transition-colors hover:ring-tinta aria-pressed:bg-tinta aria-pressed:text-white aria-pressed:ring-tinta; }
+  /* Escolha entre poucas opções, todas à vista. */
+  .segmentos { @apply flex gap-1 rounded-2xl bg-cinza p-1; }
+  .segmentos > button { @apply min-h-[44px] flex-1 whitespace-nowrap rounded-xl px-2 font-semibold text-nevoa transition-colors aria-pressed:bg-white aria-pressed:text-tinta aria-pressed:shadow-sm; }
+  .bloco { @apply rounded-2xl bg-white p-4 sm:p-5; }
+  .rolagem { @apply -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0; scrollbar-width: none; }
+  .rolagem::-webkit-scrollbar { display: none; }
 }
 
 /* Aberto pela tela de início: sem o "elástico" que mostrava branco acima do topo preto. */
@@ -69,6 +77,17 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .vidro { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* O painel tem a própria barra embaixo; a do cliente sai de cena. */
+@media (max-width: 639px) {
+  body:has([data-painel]) .barra-cliente { display: none; }
+}
+
+/* No celular, a janela sobe de baixo, perto do polegar. */
+@media (max-width: 639px) {
+  dialog[open] { animation: subir 0.22s ease-out; }
+}
+@keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 
 @keyframes espuma { from { transform: scale(0); } to { transform: scale(1); } }
 .bolha { transform-box: fill-box; transform-origin: center; animation: espuma 0.35s ease-out backwards; }

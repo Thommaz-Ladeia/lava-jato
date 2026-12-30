@@ -1,5 +1,5 @@
 import { DIAS_FECHADOS, HORARIOS, NOME, SERVICOS } from "./config";
-import type { Agendamento, Porte, Status } from "./types";
+import type { Agendamento, Porte, Servico, Status } from "./types";
 
 export const soDigitos = (v: string) => v.replace(/\D/g, "");
 
@@ -58,6 +58,9 @@ export const dataLonga = (iso: string) =>
 export const dataCurta = (iso: string) =>
   deISO(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
+export const diaDaSemana = (iso: string) =>
+  deISO(iso).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+
 export const dataNumerica = (iso: string) => deISO(iso).toLocaleDateString("pt-BR");
 
 export const nomeDoMes = (iso: string) => deISO(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -107,18 +110,27 @@ export function proximosDias(quantos: number) {
 export const precoPrevisto = (servico: string, porte: Porte) =>
   SERVICOS.find((s) => s.nome === servico)?.precos[porte] ?? 0;
 
+/** Serviços oferecidos para o porte, com o preço, a descrição e a duração dele. */
+export const servicosDoPorte = (porte: Porte) =>
+  SERVICOS.flatMap((s: Servico) => {
+    const preco = s.precos[porte];
+    if (preco === undefined) return [];
+    const { descricao, duracao } = (porte === "moto" && s.moto) || s;
+    return [{ id: s.id, nome: s.nome, preco, descricao, duracao }];
+  });
+
 // Do serviço mais barato ao mais caro para o porte.
 export function faixaDePreco(porte: Porte) {
-  const precos = SERVICOS.map((s) => s.precos[porte]);
+  const precos = SERVICOS.flatMap((s) => s.precos[porte] ?? []);
   return `De ${reais(Math.min(...precos))} a ${reais(Math.max(...precos))}`;
 }
 
 export const STATUS: Record<Status, { nome: string; cor: string }> = {
   agendado: { nome: "Aguardando confirmação", cor: "bg-vermelho text-white" },
-  confirmado: { nome: "Confirmado", cor: "bg-white text-tinta ring-1 ring-inset ring-tinta" },
+  confirmado: { nome: "Confirmado", cor: "bg-cinza text-tinta" },
   lavando: { nome: "Lavando", cor: "bg-tinta text-white" },
-  pronto: { nome: "Pronto", cor: "bg-white text-vermelho-escuro ring-2 ring-inset ring-vermelho" },
-  entregue: { nome: "Entregue", cor: "bg-cinza-escuro text-tinta" },
+  pronto: { nome: "Pronto", cor: "bg-falta-claro text-falta-escuro" },
+  entregue: { nome: "Entregue", cor: "bg-pago-claro text-pago-escuro" },
   cancelado: { nome: "Cancelado", cor: "bg-cinza text-nevoa line-through" },
 };
 
@@ -131,10 +143,13 @@ export function linkWhatsApp(numero: string, texto: string) {
 export const carroComPlaca = (a: Pick<Agendamento, "modelo" | "placa">) =>
   a.placa ? `${a.modelo} (${a.placa})` : a.modelo;
 
+const ehMoto = (a: Pick<Agendamento, "porte">) => a.porte === "moto";
+const linhaDoVeiculo = (a: Agendamento) => `*${ehMoto(a) ? "Moto" : "Carro"}:* ${carroComPlaca(a)}`;
+
 // Uma informação por linha. No WhatsApp, *texto* aparece em negrito.
 const detalhes = (a: Agendamento, valor: string) =>
   [
-    `*Carro:* ${carroComPlaca(a)}`,
+    linhaDoVeiculo(a),
     `*Serviço:* ${a.servico}`,
     `*Dia:* ${dataLonga(a.data_prevista)}`,
     `*Horário:* ${a.hora_prevista}`,
@@ -148,17 +163,17 @@ export function mensagemCliente(a: Agendamento) {
   const oi = `Olá, ${a.nome.split(" ")[0]}!`;
   switch (a.status) {
     case "agendado":
-      return paragrafos(oi, `Recebemos seu pedido no *${NOME}*. Esta é a previsão:`, detalhes(a, "Valor previsto"), "Avisaremos quando o horário for confirmado.");
+      return paragrafos(oi, `Recebemos seu pedido no *${NOME}*. Esta é a previsão:`, detalhes(a, "Valor previsto"), "O horário e o valor ainda podem mudar.");
     case "confirmado":
       return paragrafos(oi, `Seu horário no *${NOME}* está *confirmado*.`, detalhes(a, "Valor previsto"), "Se precisar mudar, é só responder esta mensagem.");
     case "lavando":
-      return paragrafos(oi, `Começamos a cuidar do seu carro no *${NOME}*.`, `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}`, "Avisaremos quando estiver pronto.");
+      return oi; // Sem aviso de início: o cliente só é avisado quando fica pronto.
     case "pronto":
-      return paragrafos(oi, "Seu carro está *pronto para retirada*.", `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}\n*Valor:* ${reais(a.preco)}`, `Esperamos você no *${NOME}*.`);
+      return paragrafos(oi, ehMoto(a) ? "Sua moto está *pronta para retirada*." : "Seu carro está *pronto para retirada*.", `${linhaDoVeiculo(a)}\n*Serviço:* ${a.servico}\n*Valor:* ${reais(a.preco)}`, `Esperamos você no *${NOME}*.`);
     case "entregue":
-      return paragrafos(oi, `Obrigado por trazer seu ${a.modelo} ao *${NOME}*. Até a próxima!`);
+      return paragrafos(oi, `Obrigado por trazer ${ehMoto(a) ? "sua" : "seu"} ${a.modelo} ao *${NOME}*. Até a próxima!`);
     case "cancelado":
-      return paragrafos(oi, `Seu horário no *${NOME}* foi *cancelado*.`, `*Carro:* ${carroComPlaca(a)}\n*Serviço:* ${a.servico}\n*Dia:* ${dataLonga(a.data_prevista)}\n*Horário:* ${a.hora_prevista}`, "Para marcar outro horário, é só responder esta mensagem.");
+      return paragrafos(oi, `Seu horário no *${NOME}* foi *cancelado*.`, `${linhaDoVeiculo(a)}\n*Serviço:* ${a.servico}\n*Dia:* ${dataLonga(a.data_prevista)}\n*Horário:* ${a.hora_prevista}`, "Para marcar outro horário, é só responder esta mensagem.");
   }
 }
 

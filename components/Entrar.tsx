@@ -26,7 +26,7 @@ export default function Entrar() {
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="mx-auto grid max-w-sm gap-4 px-4 py-14">
+    <form onSubmit={enviar} noValidate className="mx-auto grid max-w-sm gap-4 px-4 py-10 sm:py-16">
       <div>
         <h1 className="text-3xl font-bold">Painel</h1>
         <p className="mt-1">Área do dono. Entre para ver a agenda.</p>

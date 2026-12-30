@@ -89,7 +89,7 @@ begin
     or length(coalesce(p_obs, '')) > 500
     or coalesce(p_celular, '') !~ '^\d{10,11}$'
     or coalesce(p_placa, '') !~ '^([A-Z]{3}\d[A-Z0-9]\d{2})?$'
-    or coalesce(p_porte, '') not in ('hatch', 'sedan', 'suv')
+    or coalesce(p_porte, '') not in ('moto', 'hatch', 'sedan', 'suv')
     or p_preco is null or p_preco not between 0 and 10000 then
     raise exception 'Confira os dados do pedido e tente de novo.';
   end if;
