@@ -1,11 +1,13 @@
 import type { Agendamento, Status } from "@/lib/types";
-import { formatarCelular, reais, STATUS } from "@/lib/utils";
+import { dataCurta, formatarCelular, nomeDaForma, reais, STATUS } from "@/lib/utils";
 import { MiniVeiculo } from "./Carro";
 
 type Props = {
   a: Agendamento;
   /** Data, quando a lista mistura dias diferentes. */
   quando?: string;
+  /** Mostra o pagamento. Só no painel: o cliente não recebe essa informação. */
+  pagamento?: boolean;
   /** Botões, em uma linha só. */
   children?: React.ReactNode;
 };
@@ -21,8 +23,18 @@ export function PlacaCurta({ valor }: { valor: string }) {
   return <span className="rounded border border-tinta bg-white px-1.5 font-placa text-sm font-bold leading-[18px] tracking-wide text-tinta">{valor}</span>;
 }
 
+/** Pago (como e quando) ou, depois de entregue, o aviso de que falta pagar. */
+export function Pagamento({ a }: { a: Agendamento }) {
+  if (a.status === "cancelado" || (!a.pago_em && a.status !== "entregue")) return null;
+  return (
+    <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${a.pago_em ? "bg-pago-claro text-pago-escuro" : "bg-falta-claro text-falta-escuro"}`}>
+      {a.pago_em ? `${a.forma_pagamento ? nomeDaForma(a.forma_pagamento) : "Pago"} em ${dataCurta(a.pago_em)}` : "Falta pagar"}
+    </span>
+  );
+}
+
 /** Agendamento compacto, igual no painel e em "Meus horários". */
-export default function Cartao({ a, quando, children }: Props) {
+export default function Cartao({ a, quando, pagamento, children }: Props) {
   const etapa = ETAPAS.indexOf(a.status);
   return (
     <li className="rounded-2xl bg-white p-4">
@@ -49,7 +61,10 @@ export default function Cartao({ a, quando, children }: Props) {
           </p>
           <p>{a.servico}</p>
         </div>
-        <strong className="shrink-0 self-start text-lg leading-6 tabular-nums">{reais(a.preco)}</strong>
+        <div className="flex shrink-0 flex-col items-end gap-1 self-start">
+          <strong className="text-lg leading-6 tabular-nums">{reais(a.preco)}</strong>
+          {pagamento && <Pagamento a={a} />}
+        </div>
       </div>
       {a.nome && (
         <p className="mt-2 text-sm text-nevoa">

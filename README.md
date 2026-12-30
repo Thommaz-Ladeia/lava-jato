@@ -6,7 +6,7 @@ App de agendamento de lavagem de carros e motos, feito com Next.js e Supabase.
 - **Serviços:** preços previstos por tipo de veículo.
 - **Meus horários:** o cliente consulta pelo celular, remarca ou cancela.
 - **Painel** (`/painel`): o lava-jato confirma pedidos, ajusta horário e preço, encaixa veículos e avisa o cliente no WhatsApp quando fica pronto. Tem busca por nome, celular ou placa e a tabela de preços.
-- **Resumo** (no painel): recebido e a receber por dia, semana, mês ou período, com gráficos, filtros e lista. "Recebido" é o que está como "Entregue".
+- **Resumo** (no painel): recebido e a receber por dia, semana, mês ou período, com gráficos, filtros e lista. "Recebido" é o que foi pago, contado na data do pagamento. A forma (Pix, dinheiro, débito ou crédito) e a data são registradas ao entregar; também dá para entregar e receber depois.
 
 O horário e o preço são previsões. Mais de um veículo pode pedir o mesmo horário, e o lava-jato ajusta no painel.
 

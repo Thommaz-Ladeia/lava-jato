@@ -1,4 +1,4 @@
-// Contas e filtros do resumo. Recebido é o que foi entregue; a receber é todo o resto que não foi cancelado.
+// Contas e filtros do resumo. Recebido é o que foi pago; a receber é todo o resto que não foi cancelado.
 import type { Agendamento, Porte } from "./types";
 import { deISO, paraISO, semAcento, soDigitos, somarDias } from "./utils";
 
@@ -10,15 +10,23 @@ export type Filtros = {
   prazo: Prazo | "";
   servico: string;
   porte: Porte | "";
+  /** Só vale para o que já foi recebido. */
+  forma: string;
   cliente: string;
   /** Um dia (AAAA-MM-DD) ou um mês (AAAA-MM), escolhido no gráfico. */
   data: string;
 };
 
-export const SEM_FILTROS: Filtros = { situacao: "tudo", prazo: "", servico: "", porte: "", cliente: "", data: "" };
+export const SEM_FILTROS: Filtros = { situacao: "tudo", prazo: "", servico: "", porte: "", forma: "", cliente: "", data: "" };
 
 export const situacaoDe = (a: Agendamento): Exclude<Situacao, "tudo"> =>
-  a.status === "cancelado" ? "cancelado" : a.status === "entregue" ? "recebido" : "falta";
+  a.status === "cancelado" ? "cancelado" : a.pago_em ? "recebido" : "falta";
+
+/** O recebido conta no dia em que o dinheiro entrou; o resto, no dia marcado. */
+export const dataDe = (a: Agendamento) => (situacaoDe(a) === "recebido" ? a.pago_em : a.data_prevista);
+
+export const SEM_FORMA = "sem";
+export const formaDe = (a: Agendamento) => a.forma_pagamento || SEM_FORMA;
 
 export const prazoDe = (a: Agendamento, hoje: string): Prazo =>
   a.data_prevista < hoje ? "atrasado" : a.data_prevista === hoje ? "hoje" : "proximos";
@@ -42,7 +50,8 @@ export function filtrar(lista: Agendamento[], f: Filtros, hoje: string, ignorar:
     if (usa("prazo") && (s !== "falta" || prazoDe(a, hoje) !== f.prazo)) return false;
     if (usa("servico") && a.servico !== f.servico) return false;
     if (usa("porte") && a.porte !== f.porte) return false;
-    if (usa("data") && !a.data_prevista.startsWith(f.data)) return false;
+    if (usa("forma") && (s !== "recebido" || formaDe(a) !== f.forma)) return false;
+    if (usa("data") && !dataDe(a).startsWith(f.data)) return false;
     return !usa("cliente") || achaCliente(a, f.cliente);
   });
 }

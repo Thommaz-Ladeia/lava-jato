@@ -3,15 +3,15 @@
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { listarPeriodo, mensagemDeErro } from "@/lib/agenda";
-import { PORTES } from "@/lib/config";
-import { agrupar, colunas, filtrar, prazoDe, SEM_FILTROS, situacaoDe, somar, type Filtros, type Prazo, type Situacao } from "@/lib/resumo";
+import { FORMAS_PAGAMENTO, PORTES } from "@/lib/config";
+import { agrupar, colunas, dataDe, filtrar, formaDe, prazoDe, SEM_FILTROS, SEM_FORMA, situacaoDe, somar, type Filtros, type Prazo, type Situacao } from "@/lib/resumo";
 import type { Agendamento, Porte } from "@/lib/types";
-import { dataCurta, dataLonga, deISO, limitesDaSemana, limitesDoMes, nomeDoMes, paraISO, reais, somarDias } from "@/lib/utils";
+import { dataCurta, dataLonga, deISO, limitesDaSemana, limitesDoMes, nomeDaForma, nomeDoMes, paraISO, reais, somarDias } from "@/lib/utils";
 import { useHoje } from "@/lib/useHoje";
 import Aviso from "./Aviso";
 import { MiniVeiculo } from "./Carro";
 import Carregando from "./Carregando";
-import { PlacaCurta, Situacao as SeloSituacao } from "./Cartao";
+import { Pagamento, PlacaCurta, Situacao as SeloSituacao } from "./Cartao";
 import GraficoPeriodo from "./GraficoPeriodo";
 
 type Periodo = "dia" | "semana" | "mes" | "outro";
@@ -28,13 +28,14 @@ const SITUACOES: { id: Situacao; nome: string }[] = [
   { id: "cancelado", nome: "Cancelado" },
 ];
 const PRAZOS: { id: Prazo; nome: string; detalhe: string }[] = [
-  { id: "atrasado", nome: "De dias anteriores", detalhe: "Já passou do dia e não foi entregue" },
+  { id: "atrasado", nome: "De dias anteriores", detalhe: "Já passou do dia e não foi pago" },
   { id: "hoje", nome: "Hoje", detalhe: "Previsto para hoje" },
   { id: "proximos", nome: "Próximos dias", detalhe: "Ainda vai entrar" },
 ];
 const POR_VEZ = 30;
 
 const veiculos = (n: number) => (n === 1 ? "1 veículo" : `${n} veículos`);
+const nomeDaParte = { servico: (v: string) => v || "Sem serviço", porte: (v: string) => nomeDoPorte(v), forma: (v: string) => (v === SEM_FORMA ? "Não informado" : nomeDaForma(v)) };
 const nomeDoPorte = (p: string) => PORTES.find((x) => x.id === p)?.nome ?? p;
 
 type Props = {
@@ -52,7 +53,7 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
   const [ancora, setAncora] = useState(hoje);
   const [outro, setOutro] = useState(() => limitesDoMes(hoje));
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS);
-  const [corte, setCorte] = useState<"servico" | "porte">("servico");
+  const [corte, setCorte] = useState<"servico" | "porte" | "forma">("servico");
   const [limite, setLimite] = useState(POR_VEZ);
   const [dados, setDados] = useState<{ chave: string; lista: Agendamento[] } | null>(null);
   const [erro, setErro] = useState("");
@@ -89,7 +90,8 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
     setAncora(periodo === "dia" ? somarDias(ancora, n) : periodo === "semana" ? somarDias(ancora, 7 * n) : paraISO(new Date(d.getFullYear(), d.getMonth() + n, 1)));
     mudar({ data: "" });
   }
-  const mudarSituacao = (situacao: Situacao) => mudar({ situacao, prazo: "" });
+  // Forma de pagamento só existe no que foi recebido.
+  const mudarSituacao = (situacao: Situacao) => mudar({ situacao, prazo: "", ...(situacao !== "tudo" && situacao !== "recebido" && { forma: "" }) });
 
   function tentar() {
     setErro("");
@@ -129,15 +131,16 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
 
   if (dados?.chave !== chave) return <>{cabecalho}{!erro && <Carregando>Carregando resumo…</Carregando>}</>;
 
-  const todos = dados.lista;
+  // Marcado para o período mas pago fora dele (ou o contrário) conta só onde o dinheiro entrou.
+  const todos = dados.lista.filter((a) => dataDe(a) >= inicio && dataDe(a) <= fim);
   const total = somar(filtrar(todos, filtros, hoje, ["situacao", "prazo"]));
   const lista = filtrar(todos, filtros, hoje);
   const vendoCancelados = filtros.situacao === "cancelado";
 
   const emAberto = filtrar(todos, { ...filtros, situacao: "falta" }, hoje, ["prazo"]);
-  const porData = agrupar(filtrar(todos, filtros, hoje, ["data"]), (a) => (periodoLongo(inicio, fim) ? a.data_prevista.slice(0, 7) : a.data_prevista));
+  const porData = agrupar(filtrar(todos, filtros, hoje, ["data"]), (a) => (periodoLongo(inicio, fim) ? dataDe(a).slice(0, 7) : dataDe(a)));
   const barras = colunas(inicio, fim).map((c) => ({ chave: c, soma: somar(porData.get(c) ?? []) }));
-  const partes = [...agrupar(filtrar(todos, filtros, hoje, [corte]), (a) => a[corte])]
+  const partes = [...agrupar(filtrar(todos, filtros, hoje, [corte]).filter((a) => corte !== "forma" || situacaoDe(a) === "recebido"), (a) => (corte === "forma" ? formaDe(a) : a[corte]))]
     .map(([nome, l]) => ({ nome, ...somar(l) }))
     .sort((a, b) => b.total - a.total);
   const maiorParte = Math.max(...partes.map((p) => p.total), 1);
@@ -148,10 +151,10 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
   // A receber começa pelo mais antigo, que é o que precisa de atenção. O resto, pelo mais recente.
   const sentido = filtros.situacao === "falta" ? 1 : -1;
   const ordenada = [...lista].sort((a, b) =>
-    a.data_prevista === b.data_prevista ? a.hora_prevista.localeCompare(b.hora_prevista) : sentido * a.data_prevista.localeCompare(b.data_prevista),
+    dataDe(a) === dataDe(b) ? a.hora_prevista.localeCompare(b.hora_prevista) : sentido * dataDe(a).localeCompare(dataDe(b)),
   );
-  const dias = [...agrupar(ordenada.slice(0, limite), (a) => a.data_prevista)];
-  const somaPorDia = agrupar(lista, (a) => a.data_prevista);
+  const dias = [...agrupar(ordenada.slice(0, limite), dataDe)];
+  const somaPorDia = agrupar(lista, dataDe);
   const valorDaLista = lista.reduce((t, a) => t + a.preco, 0);
 
   const ativos: { nome: string; tirar: Partial<Filtros> }[] = [
@@ -160,6 +163,7 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
     ...(filtros.data ? [{ nome: filtros.data.length === 7 ? nomeDoMes(`${filtros.data}-01`) : dataCurta(filtros.data), tirar: { data: "" } }] : []),
     ...(filtros.servico ? [{ nome: filtros.servico, tirar: { servico: "" } }] : []),
     ...(filtros.porte ? [{ nome: nomeDoPorte(filtros.porte), tirar: { porte: "" as const } }] : []),
+    ...(filtros.forma ? [{ nome: nomeDaParte.forma(filtros.forma), tirar: { forma: "" } }] : []),
     ...(filtros.cliente.trim() ? [{ nome: `“${filtros.cliente.trim()}”`, tirar: { cliente: "" } }] : []),
   ];
 
@@ -195,7 +199,7 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
         <div className="segmentos text-sm min-[360px]:text-[15px] [&>button]:!px-1" role="group" aria-label="Situação do pagamento">
           {SITUACOES.map((s) => <button key={s.id} type="button" aria-pressed={filtros.situacao === s.id} onClick={() => mudarSituacao(s.id)}>{s.nome}</button>)}
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <select aria-label="Serviço" value={filtros.servico} onChange={(e) => mudar({ servico: e.target.value })} className="campo truncate !pl-3 !pr-8 !text-[15px]">
             <option value="">Serviços: todos</option>
             {servicos.map((s) => <option key={s}>{s}</option>)}
@@ -203,6 +207,11 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
           <select aria-label="Veículo" value={filtros.porte} onChange={(e) => mudar({ porte: e.target.value as Porte | "" })} className="campo truncate !pl-3 !pr-8 !text-[15px]">
             <option value="">Veículos: todos</option>
             {portes.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+          </select>
+          <select aria-label="Forma de pagamento" value={filtros.forma} onChange={(e) => mudar({ forma: e.target.value, ...(e.target.value && { situacao: "recebido" as const, prazo: "" as const }) })} className="campo col-span-2 truncate !pl-3 !pr-8 !text-[15px] sm:col-span-1">
+            <option value="">Pagamento: todas as formas</option>
+            {FORMAS_PAGAMENTO.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+            <option value={SEM_FORMA}>Não informado</option>
           </select>
           <div className="relative col-span-2 sm:col-span-1">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-nevoa" />
@@ -220,7 +229,7 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
                 {PRAZOS.map((p) => {
                   const s = somar(emAberto.filter((a) => prazoDe(a, hoje) === p.id));
                   return (
-                    <button key={p.id} type="button" disabled={!s.qtd} aria-pressed={filtros.prazo === p.id} onClick={() => mudar(filtros.prazo === p.id ? { prazo: "", situacao: "tudo" } : { prazo: p.id, situacao: "falta" })} className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left enabled:hover:bg-fundo disabled:text-nevoa aria-pressed:bg-falta-claro lg:mx-0 lg:w-auto">
+                    <button key={p.id} type="button" disabled={!s.qtd} aria-pressed={filtros.prazo === p.id} onClick={() => mudar(filtros.prazo === p.id ? { prazo: "", situacao: "tudo" } : { prazo: p.id, situacao: "falta", forma: "" })} className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left enabled:hover:bg-fundo disabled:text-nevoa aria-pressed:bg-falta-claro lg:mx-0 lg:w-auto">
                       <span>
                         <span className="block font-semibold">{p.nome}</span>
                         <span className="block text-sm text-nevoa">{s.qtd ? p.detalhe : "Nada a receber"}</span>
@@ -246,14 +255,16 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
             </section>
           )}
 
-          {partes.some((p) => p.total > 0) && (
+          {lista.length > 0 && (
             <section className={`bloco ${periodo === "dia" || inicio === fim ? "lg:col-span-2" : ""}`}>
               <h2 className="text-lg font-bold">De onde vem</h2>
               <Legenda />
               <div className="segmentos" role="group" aria-label="Separar valores por">
                 <button type="button" aria-pressed={corte === "servico"} onClick={() => setCorte("servico")}>Serviço</button>
                 <button type="button" aria-pressed={corte === "porte"} onClick={() => setCorte("porte")}>Veículo</button>
+                <button type="button" aria-pressed={corte === "forma"} onClick={() => setCorte("forma")}>Pagamento</button>
               </div>
+              {partes.length === 0 && <p className="mt-3 text-nevoa">Nada recebido com esses filtros.</p>}
               <ul className="mt-2">
                 {partes.map((p) => {
                   const escolhido = filtros[corte] === p.nome;
@@ -267,7 +278,7 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
                         className={`-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-2.5 text-left transition hover:bg-fundo aria-pressed:bg-cinza ${filtros[corte] && !escolhido ? "opacity-45" : ""}`}
                       >
                         <span className="flex items-baseline justify-between gap-3">
-                          <span className="font-semibold">{(corte === "porte" ? nomeDoPorte(p.nome) : p.nome) || "Sem serviço"} <span className="text-sm font-normal text-nevoa">{veiculos(p.qtd)}</span></span>
+                          <span className="font-semibold">{nomeDaParte[corte](p.nome)} <span className="text-sm font-normal text-nevoa">{veiculos(p.qtd)}</span></span>
                           <b className="shrink-0 tabular-nums">{reais(p.total)}</b>
                         </span>
                         <span aria-hidden="true" className="mt-1.5 flex h-2.5 gap-[2px]" style={{ width: `${(p.total / maiorParte) * 100}%` }}>
@@ -314,16 +325,17 @@ export default function Resumo({ versao, aoTentar, aoAbrir, aoReceber, salvando 
                     <MiniVeiculo porte={a.porte} className="w-12 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2"><b className="break-words">{a.modelo}</b><PlacaCurta valor={a.placa} /></span>
-                      <span className="block truncate text-sm text-nevoa">{a.hora_prevista}, {a.servico}</span>
+                      <span className="block truncate text-sm text-nevoa">{dataDe(a) !== a.data_prevista && `${dataCurta(a.data_prevista)}, `}{a.hora_prevista}, {a.servico}</span>
                       <span className="block truncate text-sm text-nevoa">{a.nome}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <b className="tabular-nums">{reais(a.preco)}</b>
-                      <SeloSituacao status={a.status} />
+                      {a.status !== "entregue" && <SeloSituacao status={a.status} />}
+                      <Pagamento a={a} />
                     </span>
                   </button>
-                  {situacaoDe(a) === "falta" && (a.status === "pronto" || a.data_prevista < hoje) && (
-                    <div className="px-3.5 pb-3"><button type="button" disabled={salvando === a.id} onClick={() => aoReceber(a)} className="botao-neutro !min-h-[44px] w-full">Marcar como entregue e recebido</button></div>
+                  {situacaoDe(a) === "falta" && (a.status === "pronto" || a.status === "entregue" || a.data_prevista < hoje) && (
+                    <div className="px-3.5 pb-3"><button type="button" disabled={salvando === a.id} onClick={() => aoReceber(a)} className="botao-neutro !min-h-[44px] w-full">{a.status === "entregue" ? "Receber" : "Entregar e receber"}</button></div>
                   )}
                 </li>
               ))}

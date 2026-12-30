@@ -1,4 +1,4 @@
-import { DIAS_FECHADOS, HORARIOS, NOME, SERVICOS } from "./config";
+import { DIAS_FECHADOS, FORMAS_PAGAMENTO, HORARIOS, NOME, SERVICOS } from "./config";
 import type { Agendamento, Porte, Servico, Status } from "./types";
 
 export const soDigitos = (v: string) => v.replace(/\D/g, "");
@@ -76,7 +76,9 @@ export function limitesDoMes(iso: string): [string, string] {
   return [paraISO(new Date(d.getFullYear(), d.getMonth(), 1)), paraISO(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
 }
 
-// Previsto soma tudo que não foi cancelado; recebido, só o que foi entregue.
+export const nomeDaForma = (id: string) => FORMAS_PAGAMENTO.find((f) => f.id === id)?.nome ?? (id || "Não informado");
+
+// Previsto soma tudo que não foi cancelado; recebido, só o que foi pago.
 export function totais(lista: Agendamento[]) {
   const soma = (l: Agendamento[]) => l.reduce((t, a) => t + a.preco, 0);
   const validos = lista.filter((a) => a.status !== "cancelado");
@@ -84,7 +86,7 @@ export function totais(lista: Agendamento[]) {
     carros: validos.length,
     cancelados: lista.length - validos.length,
     previsto: soma(validos),
-    recebido: soma(validos.filter((a) => a.status === "entregue")),
+    recebido: soma(validos.filter((a) => a.pago_em)),
   };
 }
 

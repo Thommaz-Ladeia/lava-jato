@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sair } from "@/lib/acesso";
 import { atualizar, diasPendentes, listarDia, mensagemDeErro, procurar } from "@/lib/agenda";
-import type { Agendamento, Status } from "@/lib/types";
+import type { Agendamento, NovoAgendamento, Status } from "@/lib/types";
 import { dataCurta, dataLonga, dataNumerica, linkWhatsApp, mensagemCliente, reais, STATUS, totais } from "@/lib/utils";
 import { useHoje } from "@/lib/useHoje";
 import Aviso from "./Aviso";
@@ -13,6 +13,7 @@ import Carregando from "./Carregando";
 import Cartao from "./Cartao";
 import EditarAgendamento from "./EditarAgendamento";
 import IconeWhatsApp from "./IconeWhatsApp";
+import ReceberPagamento from "./ReceberPagamento";
 import Resumo from "./Resumo";
 import SemanaDias from "./SemanaDias";
 import TabelaPrecos from "./TabelaPrecos";
@@ -22,8 +23,14 @@ const PROXIMO: Partial<Record<Status, { status: Status; botao: string; avisar?: 
   agendado: { status: "confirmado", botao: "Confirmar" },
   confirmado: { status: "lavando", botao: "Começar lavagem" },
   lavando: { status: "pronto", botao: "Finalizar", avisar: true },
-  pronto: { status: "entregue", botao: "Entregar e receber" },
 };
+
+// Entregar passa pela tela de pagamento, a não ser que já esteja pago.
+function proximoPasso(a: Agendamento) {
+  if (a.status === "pronto") return a.pago_em ? { status: "entregue" as const, botao: "Entregar", avisar: false } : { receber: true, botao: "Entregar e receber" };
+  if (a.status === "entregue" && !a.pago_em) return { receber: true, botao: "Receber" };
+  return PROXIMO[a.status];
+}
 
 type Filtro = "todos" | "abertos" | "entregue" | "cancelado";
 const FILTROS: { id: Filtro; nome: string }[] = [
@@ -60,9 +67,10 @@ export default function Painel() {
   const [pendentes, setPendentes] = useState<Record<string, number>>({});
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [editando, setEditando] = useState<Agendamento | "novo" | null>(null);
+  const [recebendo, setRecebendo] = useState<Agendamento | null>(null);
   const [salvando, setSalvando] = useState<Agendamento["id"] | null>(null);
   const [erro, setErro] = useState("");
-  const [desfazer, setDesfazer] = useState<{ item: Agendamento; antes: Status; resta: number } | null>(null);
+  const [desfazer, setDesfazer] = useState<{ item: Agendamento; antes: Partial<NovoAgendamento>; resta: number } | null>(null);
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState<{ termo: string; lista: Agendamento[] } | null>(null);
   const [avisoManual, setAvisoManual] = useState<Agendamento | null>(null);
@@ -124,7 +132,7 @@ export default function Painel() {
     };
   }, [recarregar]);
 
-  async function avancar(a: Agendamento, status: Status, avisar = false) {
+  async function avancar(a: Agendamento, campos: Partial<NovoAgendamento>, avisar = false) {
     setSalvando(a.id);
     setErro("");
     setAvisoManual(null);
@@ -133,10 +141,11 @@ export default function Painel() {
     const aba = avisar ? window.open("", "_blank") : null;
     if (aba) aba.opener = null;
     try {
-      const novo = await atualizar(a.id, { status }, [a.status]);
+      const novo = await atualizar(a.id, campos, [a.status]);
       if (aba) aba.location.href = linkWhatsApp(novo.celular, mensagemCliente(novo));
       else if (avisar) setAvisoManual(novo);
-      setDesfazer({ item: novo, antes: a.status, resta: TEMPO_DESFAZER });
+      const antes = { status: a.status, ...("pago_em" in campos && { pago_em: a.pago_em, forma_pagamento: a.forma_pagamento }) };
+      setDesfazer({ item: novo, antes, resta: TEMPO_DESFAZER });
       recarregar();
     } catch (e) {
       aba?.close();
@@ -154,7 +163,7 @@ export default function Painel() {
     setErro("");
     setSalvando(item.id);
     try {
-      await atualizar(item.id, { status: antes }, [item.status]);
+      await atualizar(item.id, antes, [item.status]);
       recarregar();
     } catch (e) {
       setErro(mensagemDeErro(e));
@@ -214,7 +223,7 @@ export default function Painel() {
         <Link href="/" className={botaoDaBarra}><House aria-hidden="true" className="h-5 w-5" />Site</Link>
       </nav>
 
-      {aba === "resumo" && <Resumo versao={versao} aoTentar={recarregar} aoAbrir={setEditando} aoReceber={(a) => avancar(a, "entregue")} salvando={salvando} />}
+      {aba === "resumo" && <Resumo versao={versao} aoTentar={recarregar} aoAbrir={setEditando} aoReceber={setRecebendo} salvando={salvando} />}
       {aba === "precos" && <TabelaPrecos />}
 
       {aba === "agenda" && <>
@@ -278,14 +287,15 @@ export default function Painel() {
 
       <ul className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
         {visiveis.map((a) => {
-          const proximo = PROXIMO[a.status];
+          const proximo = proximoPasso(a);
+          const avisar = !!proximo && "avisar" in proximo && !!proximo.avisar && !!a.celular;
           // Com três botões, "Editar" e "WhatsApp" mostram só o ícone para caber em uma linha.
           const rotulo = proximo ? "sr-only" : "";
           const secundario = `botao-neutro !px-3.5 ${proximo ? "" : "flex-1"}`;
           return (
-            <Cartao key={a.id} a={a} quando={buscando ? dataNumerica(a.data_prevista) : undefined}>
+            <Cartao key={a.id} a={a} pagamento quando={buscando ? dataNumerica(a.data_prevista) : undefined}>
               {proximo && (
-                <button disabled={salvando === a.id} onClick={() => avancar(a, proximo.status, proximo.avisar && !!a.celular)} className="botao-principal flex-1 !px-3">{proximo.avisar && a.celular && <IconeWhatsApp />}{proximo.botao}{proximo.avisar && a.celular && " e avisar"}</button>
+                <button disabled={salvando === a.id} onClick={() => ("status" in proximo ? avancar(a, { status: proximo.status }, avisar) : setRecebendo(a))} className="botao-principal flex-1 !px-3">{avisar && <IconeWhatsApp />}{proximo.botao}{avisar && " e avisar"}</button>
               )}
               <button onClick={() => setEditando(a)} className={secundario} aria-label={`Editar ${a.modelo}${a.placa && `, placa ${a.placa}`}`}><Pencil className="h-4 w-4" /> <span className={rotulo}>Editar</span></button>
               {a.celular && <a href={linkWhatsApp(a.celular, mensagemCliente(a))} target="_blank" rel="noopener noreferrer" className={secundario} aria-label={`Abrir WhatsApp de ${a.nome}`}><IconeWhatsApp /> <span className={rotulo}>WhatsApp</span></a>}
@@ -297,9 +307,20 @@ export default function Painel() {
 
       {desfazer && (
         <div role="status" className="fixed inset-x-4 bottom-[calc(var(--barra)+76px)] z-10 sm:bottom-4 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-1.5 text-white shadow-lg">
-          <p>{desfazer.item.modelo}: {STATUS[desfazer.item.status].nome.toLowerCase()}</p>
+          <p>{desfazer.item.modelo}: {"pago_em" in desfazer.antes ? "pagamento recebido" : STATUS[desfazer.item.status].nome.toLowerCase()}</p>
           <button type="button" onClick={voltarSituacao} className="min-h-[48px] shrink-0 px-2 font-bold underline underline-offset-4 focus-visible:outline-white">Desfazer</button>
         </div>
+      )}
+
+      {recebendo && (
+        <ReceberPagamento
+          item={recebendo}
+          aoFechar={() => setRecebendo(null)}
+          aoConfirmar={(campos) => {
+            setRecebendo(null);
+            avancar(recebendo, campos);
+          }}
+        />
       )}
 
       {editando && (

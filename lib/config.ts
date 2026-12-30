@@ -47,6 +47,13 @@ export const SERVICOS: Servico[] = [
   },
 ];
 
+export const FORMAS_PAGAMENTO = [
+  { id: "pix", nome: "Pix" },
+  { id: "dinheiro", nome: "Dinheiro" },
+  { id: "debito", nome: "Débito" },
+  { id: "credito", nome: "Crédito" },
+];
+
 export const HORARIOS = [
   "08:00", "09:00", "10:00", "11:00", "13:00",
   "14:00", "15:00", "16:00", "17:00",

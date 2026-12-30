@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { atualizar, criar, excluir, mensagemDeErro } from "@/lib/agenda";
-import { HORARIOS, SERVICOS } from "@/lib/config";
+import { FORMAS_PAGAMENTO, HORARIOS, SERVICOS } from "@/lib/config";
 import type { Agendamento, NovoAgendamento, Porte, Status } from "@/lib/types";
 import { celularValido, formatarCelular, hojeISO, placaValida, precoPrevisto, servicosDoPorte, soDigitos, STATUS } from "@/lib/utils";
 import Aviso from "./Aviso";
@@ -26,7 +26,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     return {
       nome: "", celular: "", placa: "", modelo: "", porte: "hatch",
       servico: SERVICOS[0].nome, data_prevista: dia, hora_prevista: horaInicial(dia),
-      preco: precoPrevisto(SERVICOS[0].nome, "hatch"), status: "confirmado", obs: "",
+      preco: precoPrevisto(SERVICOS[0].nome, "hatch"), status: "confirmado", obs: "", pago_em: "", forma_pagamento: "",
     };
   });
   const [preco, setPreco] = useState(() => f.preco.toFixed(2).replace(".", ","));
@@ -68,7 +68,11 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
     if (!placaValida(f.placa)) return setErro("Confira a placa, por exemplo ABC1D23.");
     if (!f.data_prevista || !f.hora_prevista) return setErro("Escolha o dia e o horário.");
     if (!preco.trim() || !Number.isFinite(valor) || valor < 0) return setErro("Digite um preço válido, por exemplo 80,00.");
-    const campos = { ...f, celular, preco: valor, nome: f.nome.trim(), modelo: f.modelo.trim(), obs: f.obs.trim() };
+    if (f.pago_em > hojeISO()) return setErro("A data do pagamento não pode ser no futuro.");
+    const { pago_em, forma_pagamento, ...resto } = f;
+    // Só grava o pagamento quando ele muda.
+    const mudouPagamento = pago_em !== (item?.pago_em ?? "") || forma_pagamento !== (item?.forma_pagamento ?? "");
+    const campos = { ...resto, ...(mudouPagamento && { pago_em, forma_pagamento }), celular, preco: valor, nome: f.nome.trim(), modelo: f.modelo.trim(), obs: f.obs.trim() };
     executar(() => (item ? atualizar(item.id, campos, [item.status]) : criar(campos)), f.data_prevista);
   }
 
@@ -104,6 +108,28 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
             {Object.entries(STATUS).map(([id, s]) => <option key={id} value={id}>{s.nome}</option>)}
           </select>
         </div>
+        <div className={f.pago_em ? "" : "col-span-2"}>
+          <label htmlFor="e-forma" className="rotulo">Pagamento</label>
+          <select
+            id="e-forma"
+            value={f.pago_em ? f.forma_pagamento || "sem" : ""}
+            onChange={(e) => {
+              const forma = e.target.value;
+              mudar(forma ? { forma_pagamento: forma === "sem" ? "" : forma, pago_em: f.pago_em || hojeISO() } : { forma_pagamento: "", pago_em: "" });
+            }}
+            className="campo truncate"
+          >
+            <option value="">Ainda não recebi</option>
+            {FORMAS_PAGAMENTO.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {item?.pago_em && !item.forma_pagamento && <option value="sem">Não informado</option>}
+          </select>
+        </div>
+        {f.pago_em && (
+          <div>
+            <label htmlFor="e-pago" className="rotulo">Pago em</label>
+            <input id="e-pago" type="date" max={hojeISO()} value={f.pago_em} onChange={(e) => e.target.value && mudar({ pago_em: e.target.value })} className="campo" />
+          </div>
+        )}
         <div className="col-span-2 sm:col-span-1"><CampoPlaca id="e-placa" valor={f.placa} aoMudar={(placa) => mudar({ placa })} /></div>
         <div className="col-span-2 sm:col-span-1">
           <label htmlFor="e-modelo" className="rotulo">{f.porte === "moto" ? "Modelo da moto" : "Modelo do carro"}</label>

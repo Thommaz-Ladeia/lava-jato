@@ -33,6 +33,10 @@ export interface Agendamento {
   preco: number;
   status: Status;
   obs: string;
+  /** Dia em que o dinheiro entrou, YYYY-MM-DD. Vazio: ainda não foi pago. */
+  pago_em: string;
+  /** Um dos ids de FORMAS_PAGAMENTO. Vazio: não informada. */
+  forma_pagamento: string;
 }
 
 export type NovoAgendamento = Omit<Agendamento, "id">;

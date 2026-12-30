@@ -33,6 +33,20 @@ alter table public.agenda_lavajato
   alter column status type text using status::text;
 alter table public.agenda_lavajato alter column status set default 'agendado';
 
+-- Pagamento. Só na primeira vez, o que já estava "entregue" entra como pago no dia do agendamento.
+-- Rodar de novo não marca como pago o que foi entregue sem receber.
+alter table public.agenda_lavajato add column if not exists forma_pagamento text;
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'agenda_lavajato' and column_name = 'pago_em'
+  ) then
+    alter table public.agenda_lavajato add column pago_em date;
+    update public.agenda_lavajato set pago_em = data_prevista where status = 'entregue';
+  end if;
+end $$;
+
 -- 3. Chave primária, se ainda não houver
 do $$
 begin
@@ -46,6 +60,8 @@ end $$;
 
 create index if not exists agenda_lavajato_dia
   on public.agenda_lavajato (data_prevista, hora_prevista);
+create index if not exists agenda_lavajato_pagamento
+  on public.agenda_lavajato (pago_em);
 
 -- 4. Quem é dono. Ter uma conta não basta: é preciso estar nesta lista (veja supabase/dono.sql).
 create table if not exists public.donos (

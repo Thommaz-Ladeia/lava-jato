@@ -44,12 +44,15 @@ function normalizar(l: Record<string, unknown>): Agendamento {
     preco: Number(l.preco) || 0,
     status: (texto(l.status) || "agendado") as Status,
     obs: texto(l.obs),
+    // Banco ainda sem a coluna: vale a regra antiga, em que entregue era o mesmo que pago.
+    pago_em: ("pago_em" in l ? texto(l.pago_em) : l.status === "entregue" ? texto(l.data_prevista) : "").slice(0, 10),
+    forma_pagamento: texto(l.forma_pagamento),
   };
 }
 
 // ---- Cliente, sem login ----
 
-export async function pedir(novo: Omit<NovoAgendamento, "status">): Promise<Agendamento> {
+export async function pedir(novo: Omit<NovoAgendamento, "status" | "pago_em" | "forma_pagamento">): Promise<Agendamento> {
   const { error } = await banco().rpc("pedir_horario", {
     p_nome: novo.nome,
     p_celular: novo.celular,
@@ -63,7 +66,7 @@ export async function pedir(novo: Omit<NovoAgendamento, "status">): Promise<Agen
     p_obs: novo.obs,
   });
   if (error) throw traduzir(error);
-  return { ...novo, id: "", status: "agendado" };
+  return { ...novo, id: "", status: "agendado", pago_em: "", forma_pagamento: "" };
 }
 
 export async function remarcar(id: Agendamento["id"], celular: string, dia: string, hora: string) {
@@ -93,8 +96,11 @@ export async function carrosPorHorario(dia: string) {
 
 // ---- Dono, com login ----
 
-export async function criar(novo: NovoAgendamento) {
-  const { data, error } = await tabela().insert(novo).select().single();
+// No banco, "ainda não foi pago" é nulo: uma data não aceita texto vazio.
+const paraOBanco = (c: Partial<NovoAgendamento>): Record<string, unknown> => ("pago_em" in c ? { ...c, pago_em: c.pago_em || null } : c);
+
+export async function criar(novo: Omit<NovoAgendamento, "pago_em" | "forma_pagamento"> & Partial<NovoAgendamento>) {
+  const { data, error } = await tabela().insert(paraOBanco(novo)).select().single();
   if (error) throw traduzir(error);
   return normalizar(data);
 }
@@ -108,17 +114,24 @@ export async function listarDia(dia: string) {
   return data.map(normalizar);
 }
 
+// O que estava marcado para o período e o que foi pago nele, mesmo que marcado para outra data.
 // O Supabase devolve no máximo 1000 linhas por vez, então busca em páginas.
 export async function listarPeriodo(inicio: string, fim: string) {
   const PAGINA = 1000;
   const lista: Agendamento[] = [];
+  let comPagamento = true;
   for (;;) {
+    const marcado = `and(data_prevista.gte.${inicio},data_prevista.lte.${fim})`;
     const { data, error } = await tabela()
       .select("*")
-      .gte("data_prevista", inicio)
-      .lte("data_prevista", fim)
+      .or(comPagamento ? `${marcado},and(pago_em.gte.${inicio},pago_em.lte.${fim})` : marcado)
       .order("id")
       .range(lista.length, lista.length + PAGINA - 1);
+    // Banco ainda sem a coluna de pagamento: busca só pela data marcada.
+    if (error?.code === "42703" && comPagamento) {
+      comPagamento = false;
+      continue;
+    }
     if (error) throw traduzir(error);
     lista.push(...data.map(normalizar));
     if (data.length < PAGINA) return lista;
@@ -176,7 +189,7 @@ export async function atualizar(
   campos: Partial<NovoAgendamento>,
   somenteSe?: Status[],
 ) {
-  let q = tabela().update(campos).eq("id", id);
+  let q = tabela().update(paraOBanco(campos)).eq("id", id);
   if (somenteSe) q = q.in("status", somenteSe);
   const { data, error } = await q.select();
   if (error) throw traduzir(error);
