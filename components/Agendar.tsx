@@ -251,8 +251,8 @@ function Formulario({ porteInicial, servicoInicial, noNavegador }: Props & { noN
               </>
             )}
           </div>
-          {passo > 0 && <button type="button" onClick={voltar} className="botao-neutro order-1 !min-h-[44px] !px-4 sm:order-none sm:!min-h-[48px]">Voltar</button>}
-          <button type="submit" disabled={!pronto || enviando} className="botao-principal order-3 !min-h-[56px] w-full !text-lg sm:order-none sm:!min-h-[48px] sm:w-auto sm:!text-base">
+          {passo > 0 && <button type="button" onClick={voltar} className="botao-neutro order-1 !px-4 sm:order-none">Voltar</button>}
+          <button type="submit" disabled={!pronto || enviando} className="botao-principal order-3 !min-h-[48px] w-full !text-base sm:order-none sm:w-auto">
             {passo < 3 ? "Continuar" : enviando ? "Enviando…" : "Pedir horário"}
           </button>
         </div>

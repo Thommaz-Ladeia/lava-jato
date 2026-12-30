@@ -291,7 +291,7 @@ export default function Painel() {
           const avisar = !!proximo && "avisar" in proximo && !!proximo.avisar && !!a.celular;
           // Com três botões, "Editar" e "WhatsApp" mostram só o ícone para caber em uma linha.
           const rotulo = proximo ? "sr-only" : "";
-          const secundario = `botao-neutro !px-3.5 ${proximo ? "" : "flex-1"}`;
+          const secundario = `botao-neutro ${proximo ? "w-11 shrink-0 !px-0" : "flex-1"}`;
           return (
             <Cartao key={a.id} a={a} pagamento quando={buscando ? dataNumerica(a.data_prevista) : undefined}>
               {proximo && (

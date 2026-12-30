@@ -26,7 +26,7 @@
 }
 
 @layer components {
-  .botao { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .botao { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
   .botao-principal { @apply botao bg-vermelho text-white hover:bg-vermelho-escuro; }
   .botao-neutro { @apply botao bg-cinza text-tinta hover:bg-cinza-escuro; }
   .botao-perigo { @apply botao bg-tinta text-white hover:bg-black; }
@@ -42,10 +42,10 @@
   }
   .opcao { @apply rounded-2xl border-2 border-transparent bg-white text-left ring-1 ring-linha transition active:scale-[0.98] hover:ring-tinta aria-pressed:border-vermelho aria-pressed:ring-transparent; }
   /* Filtro curto, em uma linha que rola para o lado no celular. */
-  .ficha { @apply inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 font-semibold ring-1 ring-inset ring-linha transition-colors hover:ring-tinta aria-pressed:bg-tinta aria-pressed:text-white aria-pressed:ring-tinta; }
+  .ficha { @apply inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 text-[15px] font-semibold ring-1 ring-inset ring-linha transition-colors hover:ring-tinta aria-pressed:bg-tinta aria-pressed:text-white aria-pressed:ring-tinta; }
   /* Escolha entre poucas opções, todas à vista. */
-  .segmentos { @apply flex gap-1 rounded-2xl bg-cinza p-1; }
-  .segmentos > button { @apply min-h-[44px] flex-1 whitespace-nowrap rounded-xl px-2 font-semibold text-nevoa transition-colors aria-pressed:bg-white aria-pressed:text-tinta aria-pressed:shadow-sm; }
+  .segmentos { @apply flex gap-1 rounded-full bg-cinza p-1; }
+  .segmentos > button { @apply min-h-[40px] flex-1 whitespace-nowrap rounded-full px-2 text-[15px] font-semibold text-nevoa transition-colors aria-pressed:bg-white aria-pressed:text-tinta aria-pressed:shadow-sm; }
   .bloco { @apply rounded-2xl bg-white p-4 sm:p-5; }
   .rolagem { @apply -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0; scrollbar-width: none; }
   .rolagem::-webkit-scrollbar { display: none; }

@@ -148,7 +148,7 @@ export default function EditarAgendamento({ item, dia, aoFechar, aoSalvar }: Pro
           <input id="e-obs" value={f.obs} onChange={(e) => mudar({ obs: e.target.value })} className="campo" />
         </div>
         {erro && <div className="col-span-2"><Aviso>{erro}</Aviso></div>}
-        <button disabled={ocupado} className="botao-principal col-span-2 !min-h-[54px]">{item ? "Salvar alterações" : "Encaixar veículo"}</button>
+        <button disabled={ocupado} className="botao-principal col-span-2 !min-h-[48px]">{item ? "Salvar alterações" : "Encaixar veículo"}</button>
       </form>
       {item && (
         <div className="mt-3">
